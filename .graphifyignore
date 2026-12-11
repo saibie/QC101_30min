@@ -1,0 +1,3 @@
+# Graphify ignore patterns
+# Ignore OKF bundle directory to prevent duplicate indexing as generic doc nodes
+okf/

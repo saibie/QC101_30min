@@ -1,0 +1,44 @@
+{
+  "README.md": {
+    "mtime": 1796969649.828586,
+    "seen": 1796969713.5347812,
+    "ast_hash": "92c2a3fd4482185e573456812a0a9222",
+    "semantic_hash": "92c2a3fd4482185e573456812a0a9222"
+  },
+  "draft_en.md": {
+    "mtime": 1796978283.9320881,
+    "seen": 1796978388.5478497,
+    "ast_hash": "7d60d76fc714dcfd485177cca7ee7b75",
+    "semantic_hash": "7d60d76fc714dcfd485177cca7ee7b75"
+  },
+  "draft_ko.md": {
+    "mtime": 1796978283.8076267,
+    "seen": 1796978388.5478537,
+    "ast_hash": "abfb134f9942bc5492f83a7734c774f2",
+    "semantic_hash": "abfb134f9942bc5492f83a7734c774f2"
+  },
+  "latex/qc101_30min_en.pdf": {
+    "mtime": 1796978358.951156,
+    "seen": 1796978388.5478563,
+    "ast_hash": "218437882ba5c9b1652fe219118d3470",
+    "semantic_hash": "218437882ba5c9b1652fe219118d3470"
+  },
+  "latex/qc101_30min_en_handout.pdf": {
+    "mtime": 1796978369.9458485,
+    "seen": 1796978388.5478592,
+    "ast_hash": "4cb1f5b548e059fecfdafc5bb7ccd86e",
+    "semantic_hash": "4cb1f5b548e059fecfdafc5bb7ccd86e"
+  },
+  "latex/qc101_30min_ko.pdf": {
+    "mtime": 1796978329.8759036,
+    "seen": 1796978388.547861,
+    "ast_hash": "e8bdb663e05f1aad66df27bfc78828d8",
+    "semantic_hash": "e8bdb663e05f1aad66df27bfc78828d8"
+  },
+  "latex/qc101_30min_ko_handout.pdf": {
+    "mtime": 1796978340.8933156,
+    "seen": 1796978388.547863,
+    "ast_hash": "9b96936c7cc5c06994638a37b21b210e",
+    "semantic_hash": "9b96936c7cc5c06994638a37b21b210e"
+  }
+}

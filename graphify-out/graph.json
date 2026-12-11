@@ -1,0 +1,103 @@
+{
+  "directed": false,
+  "multigraph": false,
+  "graph": {
+    "hyperedges": []
+  },
+  "nodes": [
+    {
+      "id": "okf:concepts/adr-001-presentation-design",
+      "label": "ADR-001: Presentation Purity, Bilingual Parity & Knowledge Pipeline",
+      "file_type": "decision",
+      "source_file": "okf:concepts/adr-001-presentation-design",
+      "source_location": null,
+      "community": null,
+      "norm_label": null,
+      "_origin": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "okf_type": "decision",
+      "okf_description": "Architectural decisions on presentation-vs-report separation, title simplicity, handout pairing, submodule independence, and OKF/Graphify integration.",
+      "okf_tags": [
+        "adr",
+        "presentation",
+        "okf",
+        "graphify"
+      ],
+      "okf_body": "# ADR-001: Presentation Purity, Bilingual Parity & Knowledge Pipeline\n\n## Decisions\n1. **Presentation vs. Report Separation**: Live Beamer slides never display meta-report artifacts (audience labels, minute allocations, \"for business leaders\" callouts, or pre-written Q&A lists). Speaker prep notes live strictly in `draft_ko.md` and `draft_en.md`.\n2. **Simple, Direct Titles**: Use *선형대수로 보는 양자컴퓨팅* (KO) and *Quantum Computing via Linear Algebra* (EN) with no subtitle.\n3. **Bilingual Parity & README Structure**: Maintain parallel Korean and English slide decks and handouts; `README.md` presents Korean in `<details open>` and English in `<details>`.\n4. **Independent Submodule Commits**: `QC101_30min` maintains its own commit history independent of parent `QC101` (`wizardbc/QC101`), without forcing 1:1 parent-child commits.\n5. **OKF & Graphify Sync**: Maintain `okf/` (excluding it from `graphify` via `.graphifyignore`) and link code/document graphs with `okf-bridge`."
+    },
+    {
+      "id": "okf:concepts/latex-material-architecture",
+      "label": "LaTeX Beamer & Handout Architecture",
+      "file_type": "design",
+      "source_file": "okf:concepts/latex-material-architecture",
+      "source_location": null,
+      "community": null,
+      "norm_label": null,
+      "_origin": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "okf_type": "design",
+      "okf_description": "Bilingual (KO/EN) 18-frame Beamer slide architecture, handout wrapper pattern, TikZ circuit conventions, Korean nominal style, and zero-overfull xelatex guidelines.",
+      "okf_tags": [
+        "latex",
+        "beamer",
+        "handout",
+        "architecture"
+      ],
+      "okf_body": "# LaTeX Beamer & Handout Architecture\n\n## Styling & Formatting Rules\n- **Slide Aspect & Preamble**: 16:9 Beamer (`aspectratio=169, 10pt`) sharing `latex/preamble.tex` (`qcDarkBlue`, `qcAccentBlue`, `qcTeal`, `qcblock`, `qcalert`, `qctip`, `kotex`, `tikz`).\n- **Title & Prose Discipline**: No numbered titles or numbered principles; Korean slides use concise nominal endings (`~함`, `~됨`, `~임`) with AI-style prose tells removed; linear-algebra standard $U^* := \\overline{U}^T$ is defined upfront.\n- **TeX Typography**: Use TeX quotes (`` `...' ``, `` ``...'' ``) and `\\texttt{...}` for inline bitstrings/identifiers rather than straight ASCII quotes or Markdown backticks.\n- **Compiler**: Two-pass `xelatex -interaction=nonstopmode` verified with zero `Overfull` warnings.\n\n## Presentation vs. Handout Pairing\n- Presentation files (`latex/qc101_30min_ko.tex`, `latex/qc101_30min_en.tex`) use `\\pause` for step-by-step live reveal (59 overlay pages across 18 frames each).\n- Handout wrappers (`latex/qc101_30min_ko_handout.tex`, `latex/qc101_30min_en_handout.tex`) use `\\PassOptionsToClass{handout}{beamer}\\input{...}` so slide content has a single source of truth while disabling `\\pause` (18 pages each)."
+    },
+    {
+      "id": "okf:concepts/overview",
+      "label": "Domain Concepts & Architecture Overview",
+      "file_type": "architecture",
+      "source_file": "okf:concepts/overview",
+      "source_location": null,
+      "community": null,
+      "norm_label": null,
+      "_origin": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "okf_type": "architecture",
+      "okf_description": "High-level scope and mathematical framing for the QC101_30min quantum computing presentation repository.",
+      "okf_tags": [
+        "architecture",
+        "quantum-computing",
+        "linear-algebra"
+      ],
+      "okf_body": "# Domain Concepts & Architecture Overview\n\n`QC101_30min` delivers a self-contained 30-minute introduction to quantum computing for an international audience composed primarily of mathematics majors without quantum physics background alongside industry attendees.\n\n## Core Pillars Covered\n- **Superposition & Unitary Gates**: Qubits as unit vectors in $\\mathbb{C}^2$ ($\\ell_2$-norm $1$) and gates as unitary operators ($U^* U = I$).\n- **Entanglement**: Exponential Kronecker-product space $(\\mathbb{C}^2)^{\\otimes n} \\cong \\mathbb{C}^{2^n}$ and Bell states not factorizable as $u \\otimes v$.\n- **Measurement & Collapse**: Probabilistic Born-rule projection ($\\Pr(x) = |c_x|^2$) returning a single bitstring, motivating why superposition alone is insufficient.\n- **Interference & Grover's Search**: Signed/complex $\\ell_2$ phase cancellation ($H^2 = I$) and two Householder reflections forming a 2D rotation ($O(\\sqrt{N})$).\n- **Capabilities & Hardware Limits**: Shor/QAOA/simulation scope, $NP$-complete boundaries, decoherence, and error-corrected logical qubits."
+    },
+    {
+      "id": "okf:concepts/talk-design-30min",
+      "label": "30-Minute Talk Design & Cognitive Arc",
+      "file_type": "design",
+      "source_file": "okf:concepts/talk-design-30min",
+      "source_location": null,
+      "community": null,
+      "norm_label": null,
+      "_origin": null,
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "okf_type": "design",
+      "okf_description": "Strict forward-building 20-slide progression with an explicit per-slide symbol dependency table, circuit notation, MCZ matrix representation, Grover decomposition, and concrete 2-coloring verification oracle circuit.",
+      "okf_tags": [
+        "pedagogy",
+        "presentation",
+        "linear-algebra",
+        "quantum-computing"
+      ],
+      "okf_body": "# 30-Minute Talk Design & Cognitive Arc\n\n## Audience & Guardrails (Kept Off-Slide)\n- **Target**: Math majors (familiar with linear algebra, inner products, Kronecker products) + small group of industry attendees.\n- **Strict Zero-Leap Symbol Policy**: No symbol, operator, or circuit icon may appear on a slide unless defined on that slide or an earlier slide.\n- **Explicit Exclusions**: Schrödinger equation / Hamiltonian derivations, Bloch sphere angle formulas, density matrices, partial trace, Bell inequality proofs, and code syntax walkthroughs.\n\n## 20-Frame Progression & Symbol Dependency Table\n\n| Slide | Topic | Newly Introduced (Defined Here) | Depends Only On |\n| :---: | :--- | :--- | :--- |\n| 1 | Title | *선형대수로 보는 양자컴퓨팅* / *Quantum Computing via Linear Algebra* | — |\n| 2 | Execution Workflow & Circuit Reading | 4-stage flow, wire diagram, time left-to-right vs.\\ matrix right-to-left (`U_2 U_1`) | Matrix product |\n| 3 | Qubits & Superposition | $\\ket{0}, \\ket{1}$, $\\ket{\\psi}=\\alpha\\ket{0}+\\beta\\ket{1}$, probability amplitudes | $\\mathbb{C}^2$ vectors |\n| 4 | Measurement & Born Rule | $\\Pr(0)=\\|\\alpha\\|^2, \\Pr(1)=\\|\\beta\\|^2$, collapse, $\\|\\ket{\\psi}\\|_2=1$, $\\ket{+}, \\ket{-}$ | Slide 3 |\n| 5 | Quantum Gates & Unitarity | $U^* := \\overline{U}^T$, $U^*U=I$, $X, Z, H$ matrices & circuit boxes | Slide 4 |\n| 6 | Multi-Qubit Space & Kronecker Product | $(\\mathbb{C}^2)^{\\otimes n} \\cong \\mathbb{C}^{2^n}$, $\\ket{0}^{\\otimes n}$, parallel gates $(U\\otimes V)$ | Slides 3, 5 |\n| 7 | Multi-Qubit Born Rule | Joint $\\Pr(x)=\\|c_x\\|^2$, independent $\\Pr(ij)=\\|\\alpha_i\\|^2\\|\\beta_j\\|^2$, 2-qubit partial measurement | Slides 4, 6 |\n| 8 | Entanglement & Bell Circuit | Control dot `●`, target `⊕`, CNOT ($\\mathrm{CX}\\ket{x,y}=\\ket{x,x\\oplus y}$), $\\ket{\\Phi^+}$ | Slides 5–7 |\n| 9 | Quantum Interference | $\\ell_1$ non-negative vs.\\ $\\ell_2$ signed/complex, constructive/destructive interference | Slides 4–7 |\n| 10 | Single-Qubit Interference Circuits | $H \\to H$ cancellation and $H \\to Z \\to H$ circuit diagrams | Slides 5, 9 |\n| 11 | Dirac Outer Product & Grover Mean Inversion | Bra $\\bra{\\psi}:=\\ket{\\psi}^*$, $\\ketbra{u}{v}$, $\\ket{s}:=H^{\\otimes n}\\ket{0}^{\\otimes n}$, $O_w, D$, $\\bar{a}$ | Slides 6, 10 |\n| 12 | Grover Geometry (2D Rotation) | $\\ket{s_\\perp}$, $\\theta$, $G=DO_w$, $O(\\sqrt{N})$ convergence, overshooting | Slide 11 |\n| 13 | Multi-Controlled $Z$ ($\\mathrm{MCZ}$): Definition & Matrix Form | Multi-control dots `●`, $\\mathrm{CZ}$ ($4\\times 4$), $\\mathrm{MCZ}_n = \\operatorname{diag}(1,\\ldots,1,-1) = I_{2^n} - 2\\ketbra{1\\cdots 1}{1\\cdots 1}$ | Slides 8, 11 |\n| 14 | Decomposing Grover Operators via $\\mathrm{MCZ}$ | $O_{101}$ $X$-sandwich, Diffusion $D = -H^{\\otimes n}X^{\\otimes n}\\mathrm{MCZ}X^{\\otimes n}H^{\\otimes n}$ | Slides 11, 13 |\n| 15 | Full Grover Quantum Circuit | $n=3,\\ w=\\texttt{101}$ full circuit ($H^{\\otimes 3}, O_{101}, D, \\times k^*, M$) | Slides 12, 14 |\n| 16 | Verification-Based Grover Circuit | Verifier $U_f$, $Z\\ket{f(x)}=(-1)^{f(x)}\\ket{f(x)}$, uncomputation $U_f^*$, $M$-solution $k^*$ | Slides 5, 13, 15 |\n| 17 | Verification Grover Example: 8-Node 2-Coloring | Concrete $n=8, N=256, M=2$ graph example ($k^*=8$, $\\approx 99.56\\%$) | Slide 16 |\n| 18 | Verification Oracle Circuit: 2-Coloring | Edge ancillas $a_i = q_i \\oplus q_{i+1}$ (two $\\mathrm{CX}$s), $\\mathrm{MCZ}$ phase flip, reversed $\\mathrm{CX}$ ($U_f^*$) circuit | Slides 8, 13, 17 |\n| 19 | Scope & Hardware Constraints | Grover/Shor/QAOA vs.\\ $NP$-complete boundaries; decoherence, NISQ, logical qubits | Slides 4–18 |\n| 20 | Summary & Q&A | Recap of workflow, circuits, Born rule, Kronecker product, entanglement, and Grover | Slides 2–19 |"
+    }
+  ],
+  "links": [],
+  "hyperedges": [],
+  "built_at_commit": null
+}

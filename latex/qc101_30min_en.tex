@@ -1,8 +1,7 @@
 \documentclass[aspectratio=169, 10pt]{beamer}
 \input{preamble.tex}
 
-\title[Quantum Computing Without Physics]{Quantum Computing Without Physics: A 30-Minute Tour}
-\subtitle{Superposition, Entanglement, Measurement, and Interference via Linear Algebra}
+\title{Quantum Computing via Linear Algebra}
 \author{QC101}
 \date{\today}
 
@@ -11,279 +10,671 @@
 % Slide 1: Title
 \frame{\titlepage}
 
-% Slide 2: 30-Minute Roadmap
-\begin{frame}{30-Minute Roadmap \& Audience Fit}
-    \begin{qcblock}{Who This Talk Is For}
-        \begin{itemize}
-            \item \textbf{Audience}: Mostly \textbf{mathematics majors} (no quantum physics background) + \textbf{industry leaders} looking for practical intuition and limits
+% Slide 2: How a Quantum Computer Runs & Circuit Reading Order
+\begin{frame}{How a Quantum Computer Runs and Circuit Reading Order}
+    \begin{qcblock}{Four Stages of Circuit Execution}
+        \begin{enumerate}
+            \item \textbf{Fixed Initialization}: Every qubit starts in the ground state \texttt{0...0}.
             \pause
-            \item \textbf{Approach}: Zero physics prerequisites --- everything is framed with \textbf{vectors, matrices, and tensor products}
-        \end{itemize}
+            \item \textbf{State Preparation}: Initial gates prepare the desired state.
+            \pause
+            \item \textbf{Unitary Evolution}: Problem-specific gates act sequentially on the state vector.
+            \pause
+            \item \textbf{Repeated Measurement (Shots)}: Running the circuit many times yields bitstring counts that estimate the output distribution.
+        \end{enumerate}
     \end{qcblock}
     \pause
-    \vspace{0.15cm}
+    \vspace{0.12cm}
     \begin{center}
-    \resizebox{0.96\textwidth}{!}{%
-    \begin{tabular}{clcp{8.2cm}}
-    \toprule
-    \textbf{Part} & \textbf{Topic} & \textbf{Time} & \textbf{Core Question \& Content} \\
-    \midrule
-    \textbf{Part 1} & \textbf{Opening: Breaking Myths} & 3 min & Dispelling ``reads all answers at once'' + our one-sentence thesis \\
-    \textbf{Part 2} & \textbf{The Three Pillars} & 11 min & \textbf{Superposition} (linear combination) $\to$ \textbf{Entanglement} (non-separability) $\to$ \textbf{Measurement} (collapse) \\
-    \textbf{Part 3} & \textbf{Interference \& Grover} & 8 min & $\ell_1$ probability vs.\ $\ell_2$ amplitudes, $H^2=I$, 2D rotation achieving $O(\sqrt{N})$ \\
-    \textbf{Part 4} & \textbf{Reality \& Application Map} & 3 min & Decoherence/NISQ, Fault-Tolerance, Shor/QAOA, next steps for math \& business \\
-    \textbf{Q\&A} & \textbf{Open Discussion} & 5 min & Sampling overhead, $NP$-complete problems, getting started \\
-    \bottomrule
-    \end{tabular}%
-    }
+    \begin{tikzpicture}[scale=0.92, transform shape,
+        gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum width=0.68cm, minimum height=0.46cm, font=\scriptsize\bfseries},
+        meas/.style={rectangle, draw=gray!70!black, thick, fill=gray!15, minimum width=0.68cm, minimum height=0.46cm, font=\scriptsize\bfseries}
+    ]
+        \draw[thick, qcDarkBlue!80] (0, 0.35) -- (6.2, 0.35);
+        \node[left, font=\scriptsize\bfseries] at (0, 0.35) {input};
+        \node[gate] at (1.2, 0.35) {$U_1$};
+        \node[gate, fill=qcTeal!15, draw=qcTeal!85!black] at (2.8, 0.35) {$U_2$};
+        \draw[thick, dashed, qcDarkBlue!60] (4.0, -0.05) rectangle (4.8, 0.75);
+        \node[font=\scriptsize] at (4.4, 0.35) {$\cdots$};
+        \node[meas] at (5.6, 0.35) {$M$};
+        \node[right, font=\scriptsize] at (6.4, 0.35) {Order of action: $\;U_2 U_1$ (right-to-left)};
+    \end{tikzpicture}
     \end{center}
-\end{frame}
-
-% Slide 3: Breaking Myths
-\begin{frame}{Breaking the Two Biggest Myths}
-    \begin{qcalert}{What Quantum Computing Is NOT}
-        \begin{itemize}
-            \item ``A qubit computes \texttt{0} and \texttt{1} at once and lets us read every answer together.'' $\longrightarrow$ \textbf{False}
-            \pause
-            \item ``Quantum computers speed up every computational problem exponentially.'' $\longrightarrow$ \textbf{False}
-        \end{itemize}
-    \end{qcalert}
-    \pause
-    \vspace{0.2cm}
-    \begin{qcblock}{One-Sentence Thesis}
-        \begin{center}
-            \textbf{A quantum computer uses \textcolor{qcAccentBlue}{superposition} and \textcolor{qcAccentBlue}{entanglement} to encode states in $\mathbb{C}^{2^n}$,\\
-            applies \textcolor{qcTeal}{interference} to cancel wrong amplitudes and amplify the right one,\\
-            and outputs \textcolor{qcAccentBlue}{one classical bitstring} upon \textcolor{qcAccentBlue}{measurement}.}
-        \end{center}
-    \end{qcblock}
-    \pause
-    \vspace{0.15cm}
-    \begin{qctip}{The Practical Question}
-        Which \textbf{mathematical structures} yield real speedups over classical hardware, and where does the technology stand today?
+    \vspace{-0.05cm}
+    \begin{qctip}{Reading Order}
+        Circuits are drawn left-to-right in time, while matrix multiplication acts right-to-left on the state vector starting from $U_1$.
     \end{qctip}
 \end{frame}
 
-% Slide 4: Pillar 1 - Superposition & Unitary Gates
-\begin{frame}{Pillar 1: Superposition \& Unitary Gates}
-    \begin{columns}[T]
-        \column{0.52\textwidth}
-        \begin{qcblock}{Qubit = Unit Vector in $\mathbb{C}^2$}
-            With basis $\ket{0} = \begin{pmatrix}1\\0\end{pmatrix}$ and $\ket{1} = \begin{pmatrix}0\\1\end{pmatrix}$:
-            $$\ket{\psi} = \alpha\ket{0} + \beta\ket{1} = \begin{pmatrix}\alpha\\\beta\end{pmatrix}, \quad \alpha,\beta \in \mathbb{C}$$
-            Normalization ($\ell_2$-norm):
-            $$\normsq{\alpha} + \normsq{\beta} = 1$$
-        \end{qcblock}
-        \column{0.45\textwidth}
-        \begin{qcblock}{Quantum Gate = Unitary Matrix}
-            To preserve unit length, every closed-system operation $U$ is unitary:
-            $$U^\dagger U = U U^\dagger = I$$
-            Example: Hadamard gate
-            $$H = \frac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}, \quad H\ket{0} = \frac{\ket{0}+\ket{1}}{\sqrt{2}}$$
-        \end{qcblock}
-    \end{columns}
-    \pause
-    \vspace{0.25cm}
-    \begin{qctip}{Translating the Intuition}
-        \begin{itemize}
-            \item \textbf{For mathematicians}: Superposition is simply a \textbf{complex linear combination} of basis vectors $\{\ket{0}, \ket{1}\}$.
-            \pause
-            \item \textbf{For business leaders}: Rather than holding two finalized bits, a qubit carries \textbf{complex weights (amplitudes)} across possibilities until readout.
-        \end{itemize}
-    \end{qctip}
-\end{frame}
-
-% Slide 5: Pillar 2 - Entanglement
-\begin{frame}{Pillar 2: Entanglement --- Why $2^n$ Instead of $2n$?}
-    \begin{qcblock}{Multi-Qubit State Space: Tensor Product ($\otimes$), Not Direct Sum ($\oplus$)}
-        Combining $n$ qubits expands the state space exponentially rather than linearly:
-        $$(\mathbb{C}^2)^{\otimes n} \cong \mathbb{C}^{2^n} \qquad (\text{basis: }\ket{00\cdots 0},\ \ldots,\ \ket{11\cdots 1})$$
-    \end{qcblock}
-    \pause
-    \vspace{0.15cm}
+% Slide 3: Single Qubit & Superposition
+\begin{frame}{Qubits and Superposition}
     \begin{columns}[T]
         \column{0.48\textwidth}
-        \begin{qctip}{Product State (Independent, Rank 1)}
-            $$\ket{\psi_1} \otimes \ket{\psi_2}$$
+        \begin{qcblock}{Classical Bit vs.\ Qubit}
             \begin{itemize}
-                \item Factors cleanly into individual states
+                \item Classical bit: takes either \texttt{0} or \texttt{1}.
                 \pause
-                \item $n$ unentangled qubits need only $2n$ parameters $\to$ easy to simulate classically
+                \item Computational basis in $\mathbb{C}^2$:
+                $$\ket{0} = \begin{pmatrix}1\\0\end{pmatrix}, \qquad \ket{1} = \begin{pmatrix}0\\1\end{pmatrix}$$
+                \pause
+                \item Qubit state (superposition): a complex linear combination
+                $$\ket{\psi} = \alpha\ket{0} + \beta\ket{1} = \begin{pmatrix}\alpha\\\beta\end{pmatrix}, \quad \alpha,\beta \in \mathbb{C}$$
+            \end{itemize}
+        \end{qcblock}
+        \column{0.48\textwidth}
+        \begin{qctip}{Role of Complex Coefficients}
+            \begin{itemize}
+                \item $\alpha$ and $\beta$ are called \textbf{probability amplitudes}.
+                \pause
+                \item Allowing negative and complex phases enables cancellation and reinforcement in later gates.
             \end{itemize}
         \end{qctip}
+    \end{columns}
+\end{frame}
+
+% Slide 4: Measurement & Born Rule
+\begin{frame}{Measurement and the Born Rule}
+    \begin{qcblock}{The Born Rule and State Collapse}
+        When measuring $\ket{\psi} = \alpha\ket{0} + \beta\ket{1}$ in the computational basis:
+        \begin{itemize}
+            \item Outcome \texttt{0} occurs with probability $\Pr(0) = \normsq{\alpha}$, and \texttt{1} with $\Pr(1) = \normsq{\beta}$.
+            \pause
+            \item Immediately after measurement, the state collapses to the observed basis vector ($\ket{0}$ or $\ket{1}$).
+            \pause
+            \item Since probabilities must sum to $1$, every valid state is an $\ell_2$-unit vector:
+            $$\normsq{\alpha} + \normsq{\beta} = 1 \iff \|\ket{\psi}\|_2 = 1$$
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qcalert}{Signs and Measurement}
+        Both $\ket{+} := \frac{1}{\sqrt{2}}(\ket{0}+\ket{1})$ and $\ket{-} := \frac{1}{\sqrt{2}}(\ket{0}-\ket{1})$ yield \texttt{0} and \texttt{1} with $50\%$ probability each. Direct measurement hides the minus sign, yet subsequent gates distinguish them completely.
+    \end{qcalert}
+\end{frame}
+
+% Slide 5: Quantum Gates & Unitarity
+\begin{frame}{Quantum Gates as Unitary Matrices}
+    \begin{qcblock}{Why Unitarity Follows from the Born Rule}
+        \begin{itemize}
+            \item Any transformation $U$ must keep total probability equal to $1$: $\|U\ket{\psi}\|_2 = \|\ket{\psi}\|_2 = 1$.
+            \pause
+            \item Linear maps that preserve the Euclidean norm for all unit vectors are unitary matrices ($U^* := \overline{U}^T$):
+            $$U^* U = U U^* = I$$
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.1cm}
+    \begin{qcblock}{Common Single-Qubit Gates and Circuit Symbols}
+        $$X = \begin{pmatrix}0 & 1\\ 1 & 0\end{pmatrix} \text{ (bit flip)}, \quad
+          Z = \begin{pmatrix}1 & 0\\ 0 & -1\end{pmatrix} \text{ (phase flip)}, \quad
+          H = \frac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix} \text{ (Hadamard)}$$
+        \begin{center}
+        \begin{tikzpicture}[scale=0.88, transform shape,
+            gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.46cm, font=\scriptsize\bfseries}
+        ]
+            \draw[thick, qcDarkBlue!80] (0,0) -- (2.0,0);
+            \node[gate] at (1.0,0) {$X$};
+            \node[right, font=\scriptsize] at (2.1,0) {$X\ket{0}=\ket{1}$};
+
+            \draw[thick, qcDarkBlue!80] (4.3,0) -- (6.3,0);
+            \node[gate, fill=qcDarkBlue!12] at (5.3,0) {$Z$};
+            \node[right, font=\scriptsize] at (6.4,0) {$Z\ket{1}=-\ket{1}$};
+
+            \draw[thick, qcDarkBlue!80] (8.7,0) -- (10.7,0);
+            \node[gate, fill=qcTeal!15, draw=qcTeal!85!black] at (9.7,0) {$H$};
+            \node[right, font=\scriptsize] at (10.8,0) {$H\ket{0}=\ket{+}$, $H\ket{1}=\ket{-}$};
+        \end{tikzpicture}
+        \end{center}
+    \end{qcblock}
+\end{frame}
+
+% Slide 6: Multi-Qubit Space & Kronecker Product
+\begin{frame}{Multi-Qubit Space and the Kronecker Product}
+    \begin{qcblock}{Exponential Growth of the State Space}
+        \begin{itemize}
+            \item Combining $n$ qubits uses the Kronecker product rather than the direct sum ($\mathbb{C}^{2n}$):
+            $$(\mathbb{C}^2)^{\otimes n} \cong \mathbb{C}^{2^n}$$
+            \pause
+            \item Two-qubit basis: $\;\ket{00} = \ket{0}\otimes\ket{0},\ \ket{01} = \ket{0}\otimes\ket{1},\ \ket{10} = \ket{1}\otimes\ket{0},\ \ket{11} = \ket{1}\otimes\ket{1}$
+            \pause
+            \item Shorthand for the all-zero initial state: $\;\ket{0}^{\otimes n} := \underbrace{\ket{0}\otimes\cdots\otimes\ket{0}}_{n\text{ copies}} = \ket{0\cdots 0}$
+            \pause
+            \item A general $n$-qubit state is $\ket{\psi} = \sum_{x \in \{0,1\}^n} c_x \ket{x}$ with $\sum \normsq{c_x} = 1$.
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.08cm}
+    \begin{qctip}{Parallel Gates in Circuits}
+        Gates $U$ and $V$ placed vertically in parallel on separate wires act jointly as $(U \otimes V)$ (or $U \otimes I$ if the second wire is idle).
+    \end{qctip}
+\end{frame}
+
+% Slide 7: Multi-Qubit Born Rule (Joint & Partial Measurement)
+\begin{frame}{Multi-Qubit Born Rule: Joint and Partial Measurement}
+    \begin{qcblock}{Full Measurement and Independent Joint Probabilities}
+        \begin{itemize}
+            \item Measuring all $n$ qubits returns a single bitstring $x$ with probability $\Pr(x) = \normsq{c_x}$.
+            \pause
+            \item Applying the Born rule to a product state $(\alpha_0\ket{0}+\alpha_1\ket{1}) \otimes (\beta_0\ket{0}+\beta_1\ket{1}) = \sum_{i,j}\alpha_i\beta_j\ket{ij}$ yields:
+            $$\Pr(ij) = \normsq{\alpha_i \beta_j} = \normsq{\alpha_i}\normsq{\beta_j} = \Pr(q_1 = i)\Pr(q_2 = j)$$
+            \pause
+            \item Thus, the Born rule on $\otimes$ recovers the joint distribution of independent random variables.
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.1cm}
+    \begin{qctip}{Partial Measurement (Observing Only Qubit 1)}
+        For $\ket{\psi} = c_{00}\ket{00} + c_{01}\ket{01} + c_{10}\ket{10} + c_{11}\ket{11}$, the probability and collapsed state for outcome \texttt{0} on qubit 1 are:
+        $$\Pr(q_1 = 0) = \normsq{c_{00}} + \normsq{c_{01}}, \qquad \ket{\psi_{\text{after}}} = \frac{c_{00}\ket{00} + c_{01}\ket{01}}{\sqrt{\normsq{c_{00}} + \normsq{c_{01}}}}$$
+    \end{qctip}
+\end{frame}
+
+% Slide 8: Entanglement & Controlled Gates
+\begin{frame}{Entanglement and Controlled Gates}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.58\textwidth}
+        \begin{qcblock}{CNOT ($\mathrm{CX}$) Gate and Entangled Pairs}
+            A control dot (\textbullet) applies $X$ to the target ($\oplus$) iff the control qubit is \texttt{1} ($\mathrm{CX}\ket{x,y} = \ket{x, x \oplus y}$):
+            $$\ket{00} \xrightarrow{H \otimes I} \frac{\ket{00} + \ket{10}}{\sqrt{2}} \xrightarrow{\mathrm{CX}} \ket{\Phi^+} = \frac{\ket{00} + \ket{11}}{\sqrt{2}}$$
+        \end{qcblock}
+        \column{0.39\textwidth}
+        \begin{center}
+        \begin{tikzpicture}[scale=0.95, transform shape,
+            gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.45cm, font=\scriptsize\bfseries}
+        ]
+            \draw[thick, qcDarkBlue!80] (0, 0.8) -- (3.3, 0.8);
+            \draw[thick, qcDarkBlue!80] (0, 0.0) -- (3.3, 0.0);
+            \node[left, font=\scriptsize] at (0, 0.8) {$q_0:\ket{0}$};
+            \node[left, font=\scriptsize] at (0, 0.0) {$q_1:\ket{0}$};
+            \node[gate] at (0.95, 0.8) {$H$};
+            \node[circle, fill=black, inner sep=2.2pt] (ctrl) at (2.2, 0.8) {};
+            \node[circle, draw, thick, fill=white, minimum size=0.42cm, inner sep=0pt] (targ) at (2.2, 0.0) {};
+            \draw[thick] (targ.north) -- (targ.south);
+            \draw[thick] (targ.west) -- (targ.east);
+            \draw[thick] (ctrl) -- (targ.north);
+            \node[font=\tiny, above] at (2.2, 1.05) {$\mathrm{CX}$};
+            \node[right, font=\scriptsize] at (3.3, 0.4) {$\ket{\Phi^+}$};
+        \end{tikzpicture}
+        \end{center}
+    \end{columns}
+    \pause
+    \vspace{0.12cm}
+    \begin{columns}[T,onlytextwidth]
         \column{0.48\textwidth}
-        \begin{qcalert}{Entangled State (Non-Separable, Rank $\ge 2$)}
-            $$\ket{\Phi^+} = \frac{1}{\sqrt{2}}\bigl(\ket{00} + \ket{11}\bigr)$$
-            \begin{itemize}
-                \item \textbf{Cannot be factored} as $u \otimes v$ for any $u,v \in \mathbb{C}^2$
-                \pause
-                \item Forces the state into the full $2^n$-dimensional space (the exponential memory barrier for classical simulation)
-            \end{itemize}
+        \begin{qctip}{Product State (Independent, Factorizable)}
+            Factors as $\ket{\psi_1} \otimes \ket{\psi_2}$. Parallel gates without vertical coupling ($H \otimes I$) keep qubits independent.
+        \end{qctip}
+        \column{0.48\textwidth}
+        \begin{qcalert}{Entangled State ($\ket{\Phi^+}$, Non-Factorizable)}
+            Cannot be written as $u \otimes v$ for any $u,v \in \mathbb{C}^2$. Under partial measurement, seeing \texttt{0} on qubit 1 projects $\ket{\Phi^+}$ onto $\ket{00}$, fixing qubit 2 to \texttt{0}.
         \end{qcalert}
     \end{columns}
 \end{frame}
 
-% Slide 6: Pillar 3 - Measurement & Collapse
-\begin{frame}{Pillar 3: Measurement \& Collapse --- The Readout Bottleneck}
-    \begin{qcblock}{Unitary Evolution vs.\ Measurement}
-        \begin{itemize}
-            \item \textbf{Quantum Gates ($U$)}: Linear, deterministic, and reversible ($\ket{\psi} \mapsto U\ket{\psi}$)
-            \pause
-            \item \textbf{Measurement}: Non-linear, \textbf{probabilistic}, and irreversible
-        \end{itemize}
-    \end{qcblock}
-    \pause
-    \vspace{0.15cm}
-    \begin{qcblock}{Born Rule \& Projection (Collapse)}
-        Measuring $\ket{\psi} = \sum_{x \in \{0,1\}^n} c_x \ket{x}$ in the computational basis:
-        \begin{itemize}
-            \item Returns \textbf{only one bitstring} $x$ with probability $\Pr(x) = \normsq{c_x}$, collapsing the state to $\ket{x}$.
-            \pause
-            \item \textbf{Entanglement + Measurement}: In $\ket{\Phi^+} = \frac{1}{\sqrt{2}}(\ket{00}+\ket{11})$, observing \texttt{0} on qubit 1 immediately guarantees \texttt{0} on qubit 2.
-        \end{itemize}
-    \end{qcblock}
-    \pause
-    \vspace{0.15cm}
-    \begin{qcalert}{Why Superposition Alone Is Not Enough}
-        Measuring a uniform superposition ($c_x = 1/\sqrt{2^n}$) directly is equivalent to \textbf{picking one of $2^n$ items uniformly at random!}
-    \end{qcalert}
-\end{frame}
-
-% Slide 7: Breakthrough - Interference
-\begin{frame}{The Breakthrough: $\ell_1$ Probability vs.\ $\ell_2$ Quantum Interference}
+% Slide 9: Quantum Interference (L1 vs L2)
+\begin{frame}{Quantum Interference: $\ell_1$ Probability vs.\ $\ell_2$ Amplitudes}
     \begin{center}
     \resizebox{0.94\textwidth}{!}{%
     \begin{tabular}{lll}
     \toprule
-    \textbf{Feature} & \textbf{Classical Probability (Markov Chain)} & \textbf{Quantum Computing (Unitary Circuit)} \\
+    \textbf{Property} & \textbf{Classical Probability (Markov Chain)} & \textbf{Quantum Circuit (Unitary Evolution)} \\
     \midrule
     State Vector & $p \in \mathbb{R}_{\ge 0}^{2^n},\ \sum p_i = 1$ ($\ell_1$ norm) & $\psi \in \mathbb{C}^{2^n},\ \sum \normsq{c_i} = 1$ ($\ell_2$ norm) \\
-    Transition & Stochastic matrix ($M_{ij} \ge 0$, \textbf{non-negative}) & Unitary matrix ($U^\dagger U = I$, \textbf{signed / complex}) \\
-    Combining Paths & Probabilities only add up & \textbf{Opposite phases cancel to $0$ (Interference)} \\
+    Transition Map & Stochastic ($M_{ij} \ge 0$, non-negative only) & Unitary ($U^* U = I$, signed and complex) \\
+    Path Combination & Probabilities only accumulate & Opposite phases cancel to $0$ \\
     \bottomrule
     \end{tabular}%
     }
     \end{center}
     \pause
     \vspace{0.2cm}
-    \begin{qcblock}{One-Line Demo: Destructive Interference in $H^2 = I$}
-        $$\ket{0} \;\xrightarrow{\;H\;}\; \frac{\ket{0} + \ket{1}}{\sqrt{2}} \;\xrightarrow{\;H\;}\; \frac{(\ket{0} + \ket{1}) + (\ket{0} - \ket{1})}{2} = 1\ket{0} + \underbrace{\left(\frac{1}{2} - \frac{1}{2}\right)}_{=\,0}\ket{1} = \ket{0}$$
+    \begin{qcblock}{Mechanism of Interference}
+        \begin{itemize}
+            \item Unitary matrix multiplication sums signed and complex amplitudes across computational paths.
+            \pause
+            \item Aligned phases reinforce (\textbf{constructive interference}), while opposite phases cancel (\textbf{destructive interference}).
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 10: Single-Qubit Interference Examples (H^2=I and HZH) with Circuits
+\begin{frame}{Interference in Single-Qubit Circuits}
+    \begin{qcblock}{Example 1: Path Cancellation ($H^2 = I$)}
+        \begin{center}
+        \begin{tikzpicture}[scale=0.85, transform shape,
+            gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.42cm, font=\scriptsize\bfseries},
+            meas/.style={rectangle, draw=gray!70!black, thick, fill=gray!15, minimum size=0.42cm, font=\scriptsize\bfseries}
+        ]
+            \draw[thick, qcDarkBlue!80] (0,0) -- (3.3,0);
+            \node[left, font=\scriptsize] at (0,0) {$\ket{0}$};
+            \node[gate] at (0.85,0) {$H$};
+            \node[gate] at (1.85,0) {$H$};
+            \node[meas] at (2.85,0) {$M$};
+            \node[right, font=\scriptsize] at (3.5,0) {$\ket{0} \xrightarrow{H} \frac{\ket{0}+\ket{1}}{\sqrt{2}} \xrightarrow{H} 1\ket{0} + \left(\frac{1}{2}-\frac{1}{2}\right)\ket{1} = \ket{0}$};
+        \end{tikzpicture}
+        \end{center}
+        \begin{itemize}
+            \item The two amplitudes $+\frac{1}{2}$ and $-\frac{1}{2}$ reaching $\ket{1}$ cancel out, leaving $\Pr(0) = 1$.
+        \end{itemize}
     \end{qcblock}
     \pause
-    \vspace{0.15cm}
-    \begin{qctip}{Core Design Principle}
-        The two paths to $\ket{1}$ carry $+\frac{1}{2}$ and $-\frac{1}{2}$ and cancel out. Quantum algorithms engineer circuits so \textbf{wrong paths destructively interfere while right paths reinforce}.
+    \vspace{0.08cm}
+    \begin{qctip}{Example 2: Flipping the Output with a Phase Gate ($H \to Z \to H$)}
+        \begin{center}
+        \begin{tikzpicture}[scale=0.85, transform shape,
+            gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.42cm, font=\scriptsize\bfseries},
+            zgate/.style={rectangle, draw=red!75!black, thick, fill=red!12, minimum size=0.42cm, font=\scriptsize\bfseries},
+            meas/.style={rectangle, draw=gray!70!black, thick, fill=gray!15, minimum size=0.42cm, font=\scriptsize\bfseries}
+        ]
+            \draw[thick, qcDarkBlue!80] (0,0) -- (4.2,0);
+            \node[left, font=\scriptsize] at (0,0) {$\ket{0}$};
+            \node[gate] at (0.8,0) {$H$};
+            \node[zgate] at (1.75,0) {$Z$};
+            \node[gate] at (2.7,0) {$H$};
+            \node[meas] at (3.7,0) {$M$};
+            \node[right, font=\scriptsize] at (4.4,0) {$\ket{0} \xrightarrow{H} \frac{\ket{0}+\ket{1}}{\sqrt{2}} \xrightarrow{Z} \frac{\ket{0}-\ket{1}}{\sqrt{2}} \xrightarrow{H} \ket{1}$};
+        \end{tikzpicture}
+        \end{center}
+        \begin{itemize}
+            \item Inserting $Z$ leaves the intermediate $50\% / 50\%$ measurement probabilities unchanged, yet flips the final $H$ output from $\ket{0}$ ($100\%$) to $\ket{1}$ ($100\%$).
+        \end{itemize}
     \end{qctip}
 \end{frame}
 
-% Slide 8: Grover's Algorithm via 2D Geometry
-\begin{frame}{One Algorithm in Detail: Grover's Search as 2D Rotation}
-    \begin{columns}[T]
-        \column{0.56\textwidth}
-        \begin{qcblock}{Problem \& Speedup}
-            Find a marked item $\ket{w}$ among $N = 2^n$ unstructured candidates:
+% Slide 11: Dirac Outer Product & Grover Amplitude Evolution
+\begin{frame}{Dirac Outer Products and Grover's Mean Inversion}
+    \begin{qcblock}{Bra Notation and Reflection Operators $O_w, D$}
+        \begin{itemize}
+            \item Define $\bra{\psi} := \ket{\psi}^*$ (row vector); the outer product $\ketbra{u}{v}$ forms a matrix ($\ketbra{w}{w}\ket{w}=\ket{w}$, $0$ for $x\ne w$).
+            \pause
+            \item On the uniform superposition $\ket{s} := H^{\otimes n}\ket{0}^{\otimes n} = \frac{1}{\sqrt{N}}\sum_{x=0}^{N-1}\ket{x}$ ($N=2^n$):
             \begin{itemize}
-                \item Classical: $O(N)$ queries on average
-                \pause
-                \item Quantum (Grover): \textbf{$O(\sqrt{N})$} queries ($10^6 \to \sim 10^3$)
+                \item \textbf{Oracle} $O_w := I - 2\ketbra{w}{w}$ (flips only target $\ket{w}$'s sign to $-1$).
+                \item \textbf{Diffusion} $D := 2\ketbra{s}{s} - I$ (reflects each amplitude about the mean $\bar{a} := \frac{1}{N}\sum_x a_x$: $a_x \mapsto 2\bar{a} - a_x$).
             \end{itemize}
-        \end{qcblock}
-        \pause
-        \vspace{0.15cm}
-        \begin{qcblock}{Linear-Algebra Geometry: Rotation in $\mathrm{span}\{\ket{w}, \ket{s_\perp}\}$}
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.08cm}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.84]
+        \begin{scope}[xshift=0cm]
+            \node[font=\footnotesize\bfseries] at (1.5, 2.05) {1. Uniform $\ket{s}$};
+            \draw[->, gray] (-0.2, 0) -- (3.3, 0);
+            \foreach \x in {0.3, 0.9, 1.5, 2.1, 2.7} {
+                \fill[qcAccentBlue!70] (\x-0.18, 0) rectangle (\x+0.18, 0.68);
+            }
+            \node[font=\scriptsize, red!80!black] at (1.5, -0.3) {$w$};
+            \draw[dashed, qcDarkBlue] (-0.1, 0.68) -- (3.2, 0.68);
+            \node[font=\tiny, right] at (3.2, 0.68) {$\bar{a}$};
+        \end{scope}
+
+        \node[font=\large] at (4.0, 0.65) {$\xrightarrow{O_w}$};
+
+        \begin{scope}[xshift=4.7cm]
+            \node[font=\footnotesize\bfseries] at (1.5, 2.05) {2. Oracle Sign Flip};
+            \draw[->, gray] (-0.2, 0) -- (3.3, 0);
+            \foreach \x in {0.3, 0.9, 2.1, 2.7} {
+                \fill[qcAccentBlue!70] (\x-0.18, 0) rectangle (\x+0.18, 0.68);
+            }
+            \fill[red!75!black] (1.5-0.18, 0) rectangle (1.5+0.18, -0.68);
+            \node[font=\scriptsize, red!80!black] at (1.5, -0.98) {$w$ (neg.)};
+            \draw[dashed, qcDarkBlue] (-0.1, 0.41) -- (3.2, 0.41);
+            \node[font=\tiny, right] at (3.2, 0.41) {$\bar{a}'$};
+        \end{scope}
+
+        \node[font=\large] at (8.7, 0.65) {$\xrightarrow{D}$};
+
+        \begin{scope}[xshift=9.4cm]
+            \node[font=\footnotesize\bfseries] at (1.5, 2.05) {3. Reflect About $\bar{a}'$};
+            \draw[->, gray] (-0.2, 0) -- (3.3, 0);
+            \foreach \x in {0.3, 0.9, 2.1, 2.7} {
+                \fill[qcAccentBlue!45] (\x-0.18, 0) rectangle (\x+0.18, 0.14);
+            }
+            \fill[qcTeal] (1.5-0.18, 0) rectangle (1.5+0.18, 1.50);
+            \node[font=\scriptsize, qcTeal!80!black] at (1.5, -0.3) {$w$ amplified};
+            \draw[dashed, qcDarkBlue] (-0.1, 0.41) -- (3.2, 0.41);
+        \end{scope}
+    \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+% Slide 12: Grover Geometry - 2D Rotation
+\begin{frame}{Geometry of Grover's Algorithm: 2D Rotation in $O(\sqrt{N})$ Steps}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.56\textwidth}
+        \begin{qcblock}{Rotation in $\mathrm{span}\{\ket{w}, \ket{s_\perp}\}$}
+            With $\ket{s_\perp} := \frac{1}{\sqrt{N-1}}\sum_{x \ne w}\ket{x}$, $\ket{s} = \cos(\tfrac{\theta}{2})\ket{s_\perp} + \sin(\tfrac{\theta}{2})\ket{w}$ ($\sin(\tfrac{\theta}{2}) = \frac{1}{\sqrt{N}}$):
             \begin{itemize}
-                \item \textbf{Oracle} $O_w = I - 2\ketbra{w}{w}$: reflection across $\ket{s_\perp}$
+                \item Composing $O_w$ (reflection across $\ket{s_\perp}$) and $D$ (reflection across $\ket{s}$) produces a \textbf{rotation by angle $\theta$}.
                 \pause
-                \item \textbf{Diffusion} $D = 2\ketbra{s}{s} - I$: reflection across $\ket{s}$
+                \item After $k$ steps: $G^k\ket{s} = \cos\bigl(\tfrac{2k+1}{2}\theta\bigr)\ket{s_\perp} + \sin\bigl(\tfrac{2k+1}{2}\theta\bigr)\ket{w}$.
                 \pause
-                \item Two reflections at angle $\theta/2$ $\implies$ \textbf{rotation by $\theta$}
-                \item $\sin(\theta/2) = \frac{1}{\sqrt{N}} \implies$ roughly $\frac{\pi}{4}\sqrt{N}$ steps align with $\ket{w}$
+                \item Roughly $k \approx \frac{\pi}{4}\sqrt{N}$ iterations align the state with $\ket{w}$ ($O(N) \to O(\sqrt{N})$).
+                \pause
+                \item Continuing past this count rotates past $\ket{w}$ and lowers success probability.
             \end{itemize}
         \end{qcblock}
 
         \column{0.41\textwidth}
         \begin{center}
-        \begin{tikzpicture}[scale=2.2]
+        \begin{tikzpicture}[scale=2.0]
             \draw[->, thick, gray] (-0.1,0) -- (1.35,0) node[right, black]{\scriptsize $\ket{s_\perp}$};
             \draw[->, thick, gray] (0,-0.45) -- (0,1.25) node[above, black]{\scriptsize $\ket{w}$};
-            % Initial state |s>
             \draw[->, very thick, qcAccentBlue] (0,0) -- (0.95,0.28) node[right]{\scriptsize $\ket{s}$};
-            % After Oracle O_w|s>
             \draw[->, thick, dashed, red!75!black] (0,0) -- (0.95,-0.28) node[right]{\scriptsize $O_w\ket{s}$};
-            % After Diffusion D O_w|s>
             \draw[->, very thick, qcTeal] (0,0) -- (0.68,0.73) node[above right]{\scriptsize $G\ket{s}$};
-            % Angle arcs
             \draw[qcAccentBlue] (0.35,0) arc (0:16.4:0.35);
             \node[qcAccentBlue] at (0.48,0.08) {\tiny $\theta/2$};
             \draw[qcTeal, thick] (0.50,0.147) arc (16.4:47:0.52);
             \node[qcTeal] at (0.52,0.38) {\tiny $\theta$};
         \end{tikzpicture}
         \end{center}
-        \vspace{-0.1cm}
-        \begin{qctip}{Beware Overshooting}
-            Rotating too many times carries the state past $\ket{w}$, reducing success probability.
-        \end{qctip}
     \end{columns}
 \end{frame}
 
-% Slide 9: Reality Check & Application Map
-\begin{frame}{Reality Check \& Where Quantum Fits}
-    \begin{qcblock}{Three Major Application Families}
+% Slide 13: Defining MCZ & Matrix Representation
+\begin{frame}{Multi-Controlled $Z$ ($\mathrm{MCZ}$): Definition and Matrix Form}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.64\textwidth}
+        \begin{qcblock}{Multi-Controlled $Z$ Gate ($\mathrm{MCZ}$)}
+            \begin{itemize}
+                \item Applies $Z$ to the target qubit iff \textbf{all} control qubits (\textbullet) are in state \texttt{1}.
+                \pause
+                \item Thus only the all-\texttt{1} basis state flips sign:
+                {\small
+                $$\mathrm{MCZ}\ket{1\cdots 1} = -\ket{1\cdots 1},\quad \mathrm{MCZ}\ket{x} = \ket{x}\ (x \ne 1\cdots 1)$$}
+            \end{itemize}
+        \end{qcblock}
+        \column{0.33\textwidth}
+        \begin{center}
+        \begin{tikzpicture}[scale=0.92, transform shape,
+            zgate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcDarkBlue!12, minimum size=0.44cm, font=\scriptsize\bfseries}
+        ]
+            \foreach \i/\y in {0/1.2, 1/0.6, 2/0.0} {
+                \draw[thick, qcDarkBlue!80] (0, \y) -- (2.4, \y);
+                \node[left, font=\scriptsize] at (0, \y) {$q_{\i}$};
+            }
+            \draw[thick] (1.2, 1.2) -- (1.2, 0.0);
+            \fill[black] (1.2, 1.2) circle (2.2pt);
+            \fill[black] (1.2, 0.6) circle (2.2pt);
+            \node[zgate] at (1.2, 0.0) {$Z$};
+            \node[below, font=\scriptsize\bfseries] at (1.2, -0.38) {$\mathrm{MCZ}_3$ ($n=3$)};
+        \end{tikzpicture}
+        \end{center}
+    \end{columns}
+    \pause
+    \vspace{0.08cm}
+    \begin{qcblock}{Matrix Representation ($n=2$ and General $n$ Qubits)}
+        {\small
+        $$\mathrm{CZ} = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & -1 \end{pmatrix}, \qquad \mathrm{MCZ}_n = \operatorname{diag}(\underbrace{1, 1, \ldots, 1}_{2^n - 1},\, -1) = I_{2^n} - 2\ketbra{1\cdots 1}{1\cdots 1}$$}
         \begin{itemize}
-            \item \textbf{Search / Amplitude Amplification}: Grover ($O(\sqrt{N})$ quadratic speedup)
+            \item A $2^n \times 2^n$ diagonal unitary matrix with $+1$ on every basis state except $-1$ on the last entry $\ket{1\cdots 1}$.
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 14: Grover Operator Decomposition via MCZ
+\begin{frame}{Decomposing Grover Operators via $\mathrm{MCZ}$}
+    \begin{qcblock}{Decomposing Toy Oracle $O_w$ ($w = \texttt{101}$ Example)}
+        \begin{itemize}
+            \item Wrap every qubit with \texttt{0} ($q_1$) in $X$ gates to map $\ket{101} \leftrightarrow \ket{111}$, then apply $\mathrm{MCZ}_3$.
             \pause
-            \item \textbf{Algebraic Structure / Cryptography}: Shor's algorithm --- period finding in $\mathbb{Z}_N^\times$ (impacts RSA/ECC at fault-tolerant scale)
+            \item Matrix form:
+            $$O_{101} = (I \otimes X \otimes I)\,\mathrm{MCZ}_3\,(I \otimes X \otimes I) = \operatorname{diag}(1,1,1,1,1,-1,1,1)$$
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.12cm}
+    \begin{qcblock}{Decomposing Diffusion Operator $D$}
+        \begin{itemize}
+            \item Substituting $\ket{s} = H^{\otimes n}\ket{0}^{\otimes n}$ and $X^{\otimes n}\ket{0}^{\otimes n} = \ket{1}^{\otimes n}$ yields:
+            $$D = 2\ketbra{s}{s} - I = -H^{\otimes n} X^{\otimes n}\,\mathrm{MCZ}_n\,X^{\otimes n} H^{\otimes n}$$
             \pause
-            \item \textbf{Optimization \& Physical Simulation}: QAOA (combinatorial heuristics such as Max-Cut/routing) and molecular/material simulation
+            \item The overall $-1$ is a global phase leaving probabilities $\normsq{c_x}$ unchanged, so circuits omit it.
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 14: Full Grover Circuit Diagram (n=3, w=101)
+\begin{frame}{Full Grover Quantum Circuit ($n=3,\; w = \texttt{101}$ Example)}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.95, transform shape,
+        gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt},
+        xgate/.style={rectangle, draw=red!75!black, thick, fill=red!12, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt},
+        dxgate/.style={rectangle, draw=qcTeal!85!black, thick, fill=qcTeal!15, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt},
+        zgate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcDarkBlue!12, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt},
+        meas/.style={rectangle, draw=gray!70!black, thick, fill=gray!15, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt}
+    ]
+        \foreach \i/\y in {0/1.5, 1/0.75, 2/0.0} {
+            \draw[thick, qcDarkBlue!80] (0, \y) -- (8.6, \y);
+            \draw[thick, qcDarkBlue!80] (9.3, \y) -- (10.7, \y);
+            \node[left, font=\scriptsize\bfseries] at (0, \y) {$q_{\i} : \ket{0}$};
+        }
+        \foreach \y in {1.5, 0.75, 0.0} {
+            \node[gate] at (0.75, \y) {$H$};
+        }
+        \node[font=\scriptsize\bfseries, qcAccentBlue] at (0.75, -0.55) {Prep $\ket{s}$};
+
+        \node[xgate] at (1.75, 0.75) {$X$};
+        \draw[thick] (2.55, 1.5) -- (2.55, 0.0);
+        \fill[black] (2.55, 1.5) circle (2.2pt);
+        \fill[black] (2.55, 0.75) circle (2.2pt);
+        \node[zgate] at (2.55, 0.0) {$Z$};
+        \node[xgate] at (3.35, 0.75) {$X$};
+        \draw[dashed, red!75!black, thick, rounded corners=3pt] (1.35, -0.34) rectangle (3.75, 1.86);
+        \node[font=\scriptsize\bfseries, red!75!black, above] at (2.55, 1.88) {Oracle $O_{101}$};
+
+        \foreach \y in {1.5, 0.75, 0.0} {
+            \node[dxgate] at (4.45, \y) {$H$};
+            \node[dxgate] at (5.25, \y) {$X$};
+            \node[dxgate] at (6.85, \y) {$X$};
+            \node[dxgate] at (7.65, \y) {$H$};
+        }
+        \draw[thick] (6.05, 1.5) -- (6.05, 0.0);
+        \fill[black] (6.05, 1.5) circle (2.2pt);
+        \fill[black] (6.05, 0.75) circle (2.2pt);
+        \node[zgate] at (6.05, 0.0) {$Z$};
+        \draw[dashed, qcTeal!85!black, thick, rounded corners=3pt] (4.05, -0.34) rectangle (8.05, 1.86);
+        \node[font=\scriptsize\bfseries, qcTeal!85!black, above] at (6.05, 1.88) {Diffusion $D$};
+
+        \draw[dashed, qcAccentBlue, thick, rounded corners=5pt] (1.20, -0.50) rectangle (8.22, 2.34);
+        \node[font=\scriptsize\bfseries, qcAccentBlue] at (4.71, -0.82) {$G = D O_w$ ($\times k^*$ iterations)};
+
+        \node[font=\large\bfseries, qcDarkBlue] at (8.95, 0.75) {$\cdots$};
+        \foreach \y in {1.5, 0.75, 0.0} {
+            \node[meas] at (10.0, \y) {$M$};
+        }
+        \node[font=\scriptsize\bfseries, gray!70!black] at (10.0, -0.55) {Read $w$};
+    \end{tikzpicture}
+    \end{center}
+    \pause
+    \vspace{0.15cm}
+    \begin{qctip}{Reading the Circuit}
+        The $O_{101}$ block wraps only $q_1$ in $X$ gates to flip the sign of $\ket{101}$, while the Diffusion block $D$ acts identically on all qubits regardless of $w$.
+    \end{qctip}
+\end{frame}
+
+% Slide 15: Beyond Toy Grover - Verification Oracle Circuit
+\begin{frame}{Beyond Toy Grover: Verification-Based Oracle Circuits}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.90, transform shape,
+        box/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!12, minimum height=0.58cm, align=center, font=\scriptsize\bfseries, inner sep=4pt},
+        zgate/.style={rectangle, draw=red!75!black, thick, fill=red!12, minimum size=0.46cm, font=\scriptsize\bfseries}
+    ]
+        \draw[very thick, qcDarkBlue!85] (0, 0.9) -- (10.2, 0.9);
+        \draw[thick, qcDarkBlue!80] (0, 0.0) -- (10.2, 0.0);
+        \node[left, font=\scriptsize\bfseries] at (0, 0.9) {Candidate $\ket{x}$ ($n$ qubits)};
+        \node[left, font=\scriptsize\bfseries] at (0, 0.0) {Verifier ancilla $\ket{0}$};
+
+        \node[box, minimum width=1.9cm, minimum height=1.35cm] (uf) at (2.2, 0.45) {Verifier $U_f$\\{\tiny (compute $f(x)$)}};
+        \node[font=\tiny, above] at (4.15, 0.95) {$\ket{x}$};
+        \node[font=\tiny, below] at (4.15, -0.05) {$\ket{f(x)}$};
+
+        \node[zgate] (z) at (5.3, 0.0) {$Z$};
+        \node[font=\tiny, below] at (5.3, -0.3) {$Z\ket{f(x)}=(-1)^{f(x)}\ket{f(x)}$};
+
+        \node[box, fill=qcTeal!12, draw=qcTeal!85!black, minimum width=2.2cm, minimum height=1.35cm] (ufdag) at (7.7, 0.45) {Uncompute $U_f^*$\\{\tiny (reset ancilla)}};
+
+        \draw[dashed, red!75!black, thick, rounded corners=4pt] (0.95, -0.68) rectangle (9.2, 1.45);
+        \node[font=\scriptsize\bfseries, red!75!black, above] at (5.08, 1.48) {Verification Oracle $O_f : \ket{x}\ket{0} \mapsto (-1)^{f(x)}\ket{x}\ket{0}$};
+
+        \node[right, font=\scriptsize] at (10.2, 0.9) {$\to$ apply $D$};
+        \node[right, font=\scriptsize] at (10.2, 0.0) {back to $\ket{0}$};
+    \end{tikzpicture}
+    \end{center}
+    \pause
+    \vspace{0.05cm}
+    \begin{qcblock}{Toy Grover vs.\ Verification-Based Grover}
+        \begin{itemize}
+            \item \textbf{Toy Grover}: hardcodes a known target $w$ into $O_w$ to test formulas and circuits.
+            \pause
+            \item \textbf{Verification-Based Grover}: applies to problems hard to solve yet easy to verify ($f(x)=1$). $U_f$ evaluates $f(x)$ into an ancilla, $Z$ marks valid states with $-1$, and $U_f^*$ uncomputes the ancilla to $\ket{0}$ so $D$ interference works cleanly.
+            \pause
+            \item With $M$ valid solutions, optimal iterations scale down to $k^* \approx \frac{\pi}{4}\sqrt{\frac{N}{M}}$.
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 16: Verification Grover Concrete Example (8-node 2-coloring, M=2)
+\begin{frame}{Verification Grover Example: 8-Node 2-Coloring ($M=2$)}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.92, transform shape,
+        vnode/.style={circle, draw=qcDarkBlue, thick, minimum size=0.54cm, font=\scriptsize\bfseries}
+    ]
+        \foreach \i/\col in {0/qcAccentBlue!22, 1/qcTeal!25, 2/qcAccentBlue!22, 3/qcTeal!25, 4/qcAccentBlue!22, 5/qcTeal!25, 6/qcAccentBlue!22, 7/qcTeal!25} {
+            \node[vnode, fill=\col] (n\i) at (\i*1.15, 0) {$q_{\i}$};
+        }
+        \draw[thick] (n0)--(n1)--(n2)--(n3)--(n4)--(n5)--(n6)--(n7);
+    \end{tikzpicture}\\[0.18cm]
+    \begin{tikzpicture}[scale=0.90, transform shape,
+        sbox/.style={rectangle, draw=qcDarkBlue, thick, rounded corners=3pt, minimum height=0.64cm, align=center, font=\scriptsize\bfseries, inner sep=4pt},
+        arr/.style={->, thick, qcDarkBlue}
+    ]
+        \node[sbox, fill=qcAccentBlue!12] (m1) at (0, 0) {Main 8 qubits\\{\tiny candidate coloring $x$}};
+        \node[sbox, fill=orange!15, draw=orange!80!black] (m2) at (3.35, 0) {Edge checks ($U_f$)\\{\tiny record $q_i \ne q_{i+1}$}};
+        \node[sbox, fill=red!12, draw=red!75!black] (m3) at (6.85, 0) {All satisfied $\implies Z$\\{\tiny flip sign of $x$}};
+        \node[sbox, fill=qcTeal!15, draw=qcTeal!85!black] (m4) at (10.15, 0) {Uncompute ($U_f^*$)\\{\tiny reset ancillas to $\ket{0}$}};
+        \draw[arr] (m1) -- (m2);
+        \draw[arr] (m2) -- (m3);
+        \draw[arr] (m3) -- (m4);
+    \end{tikzpicture}
+    \end{center}
+    \pause
+    \vspace{0.08cm}
+    \begin{qcblock}{Finding Solutions Without Knowing Them}
+        \begin{itemize}
+            \item \textbf{Rule \& Solutions}: adjacent nodes (\texttt{0}/\texttt{1}) must differ $\implies M=2$ valid colorings (\texttt{01010101}, \texttt{10101010}) out of $N=2^8=256$.
+            \pause
+            \item \textbf{Encoding Only the Check}: without hardcoding any solution bitstring, checking pairwise differences amplifies only valid colorings.
+            \pause
+            \item \textbf{Reduced Iterations}: $k^* = \left\lfloor \frac{\pi}{4}\sqrt{\frac{256}{2}} \right\rfloor = \mathbf{8}$ iterations return a valid solution with $\approx 99.56\%$ probability.
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 18: Concrete Gate-Level Verification Oracle Circuit (2-Coloring)
+\begin{frame}{Verification Oracle Circuit: 2-Coloring ($U_f \to \mathrm{MCZ} \to U_f^*$)}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.86, transform shape,
+        zgate/.style={rectangle, draw=red!75!black, thick, fill=red!12, minimum size=0.36cm, font=\tiny\bfseries, inner sep=1pt}
+    ]
+        % Wires: q0..q3 at y=2.52, 2.10, 1.68, 1.26; a0..a2 at y=0.72, 0.30, -0.12
+        \foreach \i/\y in {0/2.52, 1/2.10, 2/1.68, 3/1.26} {
+            \draw[thick, qcDarkBlue!80] (0, \y) -- (10.1, \y);
+            \node[left, font=\scriptsize\bfseries] at (0, \y) {$q_{\i}$};
+        }
+        \foreach \i/\y in {0/0.72, 1/0.30, 2/-0.12} {
+            \draw[thick, qcDarkBlue!75] (0, \y) -- (10.1, \y);
+            \node[left, font=\scriptsize] at (0, \y) {$a_{\i}:\ket{0}$};
+        }
+
+        % U_f: Edge checks (CX pairs)
+        \foreach \x/\yc/\yt in {
+            0.85/2.52/0.72, 1.38/2.10/0.72,
+            2.05/2.10/0.30, 2.58/1.68/0.30,
+            3.25/1.68/-0.12, 3.78/1.26/-0.12
+        } {
+            \draw[thick, orange!80!black] (\x, \yc) -- (\x, \yt);
+            \fill[orange!80!black] (\x, \yc) circle (2.0pt);
+            \draw[thick, orange!80!black, fill=white] (\x, \yt) circle (0.14cm);
+            \draw[thick, orange!80!black] (\x, \yt+0.14) -- (\x, \yt-0.14);
+            \draw[thick, orange!80!black] (\x-0.14, \yt) -- (\x+0.14, \yt);
+        }
+        \draw[dashed, orange!80!black, thick, rounded corners=3pt] (0.45, -0.40) rectangle (4.18, 2.82);
+        \node[font=\scriptsize\bfseries, orange!80!black, above] at (2.31, 2.84) {Edge checks $U_f$ ($a_i = q_i \oplus q_{i+1}$)};
+
+        % MCZ on ancillas a0, a1, a2
+        \draw[thick, red!75!black] (5.05, 0.72) -- (5.05, -0.12);
+        \fill[red!75!black] (5.05, 0.72) circle (2.1pt);
+        \fill[red!75!black] (5.05, 0.30) circle (2.1pt);
+        \node[zgate] at (5.05, -0.12) {$Z$};
+        \draw[dashed, red!75!black, thick, rounded corners=3pt] (4.55, -0.40) rectangle (5.55, 1.00);
+        \node[font=\scriptsize\bfseries, red!75!black, above] at (5.05, 1.02) {$\mathrm{MCZ}$};
+
+        % U_f^*: Uncompute (reversed CX pairs)
+        \foreach \x/\yc/\yt in {
+            6.32/1.26/-0.12, 6.85/1.68/-0.12,
+            7.52/1.68/0.30, 8.05/2.10/0.30,
+            8.72/2.10/0.72, 9.25/2.52/0.72
+        } {
+            \draw[thick, qcTeal!85!black] (\x, \yc) -- (\x, \yt);
+            \fill[qcTeal!85!black] (\x, \yc) circle (2.0pt);
+            \draw[thick, qcTeal!85!black, fill=white] (\x, \yt) circle (0.14cm);
+            \draw[thick, qcTeal!85!black] (\x, \yt+0.14) -- (\x, \yt-0.14);
+            \draw[thick, qcTeal!85!black] (\x-0.14, \yt) -- (\x+0.14, \yt);
+        }
+        \draw[dashed, qcTeal!85!black, thick, rounded corners=3pt] (5.92, -0.40) rectangle (9.65, 2.82);
+        \node[font=\scriptsize\bfseries, qcTeal!85!black, above] at (7.78, 2.84) {Uncompute $U_f^*$ (reset ancillas)};
+
+        \node[right, font=\scriptsize] at (10.1, 1.89) {$\to$ apply $D$};
+        \node[right, font=\scriptsize] at (10.1, 0.30) {restored $\ket{0}$};
+    \end{tikzpicture}
+    \end{center}
+    \pause
+    \vspace{0.02cm}
+    \begin{qcblock}{How the Circuit Works (4-Node Example $\to$ 8-Node Extension)}
+        \begin{itemize}
+            \item Applying two $\mathrm{CX}$ gates per edge computes $a_i = q_i \oplus q_{i+1}$, setting $a_i = \texttt{1}$ iff adjacent colors differ.
+            \pause
+            \item $\mathrm{MCZ}$ flips the sign iff all $a_i = \texttt{1}$; reversed $\mathrm{CX}$ gates ($U_f^*$) restore each $a_i$ to $\ket{0}$ (the 8-node case uses 7 edge blocks).
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 19: Scope, Limits & Hardware Reality
+\begin{frame}{Problem Scope and Hardware Constraints}
+    \begin{qcblock}{Where Quantum Advantage Applies}
+        \begin{itemize}
+            \item \textbf{Favorable Structures}: unstructured search (Grover, $O(\sqrt{N})$), period finding in $\mathbb{Z}_N^\times$ (Shor, factoring), combinatorial heuristics (QAOA), and molecular simulation.
+            \pause
+            \item \textbf{Clear Boundaries}: unstructured $NP$-complete problems are not expected to become polynomial-time solvable; quantum devices act as specialized co-processors for structured tasks.
         \end{itemize}
     \end{qcblock}
     \pause
     \vspace{0.15cm}
-    \begin{qcalert}{Why Hasn't It Replaced Classical Servers Yet?}
+    \begin{qcalert}{Hardware Status: From Physical to Logical Qubits}
         \begin{itemize}
-            \item Superposition and entanglement are fragile: environmental \textbf{noise (decoherence)} corrupts phases.
+            \item Environmental noise causes \textbf{decoherence}, corrupting relative phases needed for interference.
             \pause
-            \item Today's NISQ devices operate with tens to hundreds of noisy physical qubits; scaling reliably requires \textbf{quantum error correction} to build \textbf{logical qubits}.
+            \item Current NISQ systems provide tens to hundreds of noisy physical qubits; scaling relies on quantum error correction to build reliable \textbf{logical qubits}.
         \end{itemize}
     \end{qcalert}
 \end{frame}
 
-% Slide 10: Takeaways for Mathematicians & Business Leaders
-\begin{frame}{Takeaways: Next Steps for Mathematicians \& Industry}
-    \begin{columns}[T]
-        \column{0.48\textwidth}
-        \begin{qcblock}{For Mathematics Majors}
-            \begin{itemize}
-                \item No physics background required: \textbf{linear algebra, group/representation theory, optimization, and coding theory} take you straight to the frontier
-                \item Verify everything hands-on via \texttt{NumPy} matrix products and \texttt{Qiskit Aer} simulators
-                \item Active areas: quantum algorithms, QLDPC error-correcting codes, variational theory
-            \end{itemize}
-        \end{qcblock}
-        \column{0.48\textwidth}
-        \begin{qctip}{For Business \& Industry Leaders}
-            \begin{itemize}
-                \item Quantum hardware is a \textbf{specialized co-processor}, not a CPU/GPU replacement
-                \item Near-term focus: test on simulators whether key bottlenecks (search, optimization, simulation) match quantum structure
-                \item Strategic horizon: prepare \textbf{post-quantum cryptography (PQC)} migration and targeted PoCs
-            \end{itemize}
-        \end{qctip}
-    \end{columns}
-\end{frame}
-
-% Slide 11: Summary & Q&A
+% Slide 18: Summary & Q&A
 \begin{frame}{Summary \& Q\&A}
-    \begin{qcblock}{30-Minute Recap}
+    \begin{qcblock}{Key Takeaways}
         \begin{itemize}
-            \item \textbf{Superposition}: Complex linear combination in $\mathbb{C}^2$, evolved by unitary matrices $U$
-            \item \textbf{Entanglement}: Non-factorizable states in $(\mathbb{C}^2)^{\otimes n}$ unlocking $2^n$-dimensional correlations
-            \item \textbf{Measurement}: Probabilistic projection returning one bitstring with $\Pr(x)=\normsq{c_x}$
-            \item \textbf{Interference}: Signed/complex amplitude cancellation and amplification before readout (e.g., Grover 2D rotation)
+            \item \textbf{Workflow \& Circuits}: initialize $\ket{0}^{\otimes n}$ $\to$ apply unitary circuit ($U^* U = I$) $\to$ repeat measurements (shots)
+            \item \textbf{Born Rule \& Kronecker Product}: $\ket{\psi} = \sum c_x \ket{x}$, joint distribution $\Pr(x) = \normsq{c_x}$, and partial measurement
+            \item \textbf{Entanglement \& Controlled Gates}: non-factorizable states in $(\mathbb{C}^2)^{\otimes n}$ (via $\mathrm{CX}$) creating $2^n$-dimensional correlations
+            \item \textbf{Interference \& Search}: phase control ($H \to Z \to H$) scaled to Grover circuits ($O_w, O_f, \mathrm{MCZ}, D$)
         \end{itemize}
     \end{qcblock}
     \vspace{0.25cm}
     \begin{center}
-        {\Large \textbf{Questions \& Discussion (Q\&A)}}\\[0.15cm]
-        {\small Topics welcome: shot/sampling cost $\cdot$ $NP$-complete limits $\cdot$ hands-on tools}
+        {\Large \textbf{Q\&A}}
     \end{center}
 \end{frame}
 

@@ -1,0 +1,7 @@
+version: "0.1"
+bundle: "QC101_30min"
+description: "Knowledge bundle for QC101 30-Minute Quantum Computing talk (Quantum Computing via Linear Algebra)"
+policies:
+  strict_validation: true
+  enforce_descriptions: true
+  enforce_types: true

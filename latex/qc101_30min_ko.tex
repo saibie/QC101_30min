@@ -1,8 +1,7 @@
 \documentclass[aspectratio=169, 10pt]{beamer}
 \input{preamble.tex}
 
-\title[물리 없이 30분 만에 보는 양자컴퓨팅]{물리 없이 30분 만에 보는 양자컴퓨팅}
-\subtitle{선형대수로 이해하는 중첩, 얽힘, 측정, 그리고 간섭}
+\title{선형대수로 보는 양자컴퓨팅}
 \author{QC101}
 \date{\today}
 
@@ -11,145 +10,209 @@
 % Slide 1: Title
 \frame{\titlepage}
 
-% Slide 2: 30-Minute Roadmap
-\begin{frame}{30분 특강 로드맵 및 대상}
-    \begin{qcblock}{대상 및 출발점}
-        \begin{itemize}
-            \item \textbf{청중}: 선형대수$\cdot$확률론에 익숙한 \textbf{수학 전공자} + 핵심 가치와 한계가 궁금한 \textbf{기업인}
+% Slide 2: How a Quantum Computer Runs & Circuit Reading Order
+\begin{frame}{양자컴퓨터의 실행 구조와 회로 읽는 법}
+    \begin{qcblock}{회로 기반 계산의 4단계}
+        \begin{enumerate}
+            \item \textbf{고정 초기화}: 모든 비트를 출발 상태 \texttt{0...0}으로 맞춤
             \pause
-            \item \textbf{전제}: 양자역학 사전 지식 없음 $\to$ 물리 비유 대신 \textbf{벡터$\cdot$행렬$\cdot$텐서곱}의 언어로 전개
-        \end{itemize}
+            \item \textbf{상태 준비}: 초기 게이트를 적용해 계산에 필요한 상태 구성
+            \pause
+            \item \textbf{게이트 연산}: 문제에 대응하는 게이트 회로를 순차 적용
+            \pause
+            \item \textbf{반복 측정(Shots)}: 동일 회로를 여러 번 실행해 출력 분포 추정
+        \end{enumerate}
     \end{qcblock}
     \pause
-    \vspace{0.15cm}
+    \vspace{0.12cm}
     \begin{center}
-    \resizebox{0.96\textwidth}{!}{%
-    \begin{tabular}{clcp{8.2cm}}
-    \toprule
-    \textbf{구간} & \textbf{주제} & \textbf{시간} & \textbf{핵심 질문과 내용} \\
-    \midrule
-    \textbf{1부} & \textbf{도입: 오해 깨기} & 3분 & ``모든 답을 동시에 읽는다''는 오해 정정 및 오늘의 핵심 테제 \\
-    \textbf{2부} & \textbf{양자컴퓨팅의 3대 원리} & 11분 & \textbf{중첩}(선형결합) $\to$ \textbf{얽힘}(텐서곱 비분리성) $\to$ \textbf{측정}(확률적 붕괴) \\
-    \textbf{3부} & \textbf{왜 빨라지는가: 간섭과 Grover} & 8분 & $\ell_1$ 확률 vs $\ell_2$ 진폭, $H^2=I$ 상쇄, 2차원 회전으로 보는 $O(\sqrt{N})$ 탐색 \\
-    \textbf{4부} & \textbf{현실과 응용 지도} & 3분 & 노이즈(결어긋남), NISQ vs 오류정정, Shor$\cdot$QAOA, 청중별 다음 스텝 \\
-    \textbf{Q\&A} & \textbf{질의응답} & 5분 & 샘플링 비용, $NP$-완전 문제, 입문 및 검증 경로 \\
-    \bottomrule
-    \end{tabular}%
-    }
+    \begin{tikzpicture}[scale=0.92, transform shape,
+        gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum width=0.68cm, minimum height=0.46cm, font=\scriptsize\bfseries},
+        meas/.style={rectangle, draw=gray!70!black, thick, fill=gray!15, minimum width=0.68cm, minimum height=0.46cm, font=\scriptsize\bfseries}
+    ]
+        \draw[thick, qcDarkBlue!80] (0, 0.35) -- (6.2, 0.35);
+        \node[left, font=\scriptsize\bfseries] at (0, 0.35) {입력};
+        \node[gate] at (1.2, 0.35) {$U_1$};
+        \node[gate, fill=qcTeal!15, draw=qcTeal!85!black] at (2.8, 0.35) {$U_2$};
+        \draw[thick, dashed, qcDarkBlue!60] (4.0, -0.05) rectangle (4.8, 0.75);
+        \node[font=\scriptsize] at (4.4, 0.35) {$\cdots$};
+        \node[meas] at (5.6, 0.35) {$M$};
+        \node[right, font=\scriptsize] at (6.4, 0.35) {적용 순서: $\;U_2 U_1$ (오른쪽에서 왼쪽으로 작용)};
+    \end{tikzpicture}
     \end{center}
-\end{frame}
-
-% Slide 3: Breaking Myths
-\begin{frame}{대중적 오해 깨기: 양자컴퓨터는 공짜 병렬 계산기가 아니다}
-    \begin{qcalert}{흔히 듣는 두 가지 오해}
-        \begin{itemize}
-            \item ``큐비트는 \texttt{0}과 \texttt{1}을 동시에 계산해서 모든 답을 한꺼번에 읽는다.'' $\longrightarrow$ \textbf{사실이 아님}
-            \pause
-            \item ``양자컴퓨터는 모든 문제를 지수적으로 빠르게 푼다.'' $\longrightarrow$ \textbf{사실이 아님}
-        \end{itemize}
-    \end{qcalert}
-    \pause
-    \vspace{0.2cm}
-    \begin{qcblock}{오늘 강연의 핵심 테제 (한 문장)}
-        \begin{center}
-            \textbf{양자컴퓨터는 \textcolor{qcAccentBlue}{중첩}과 \textcolor{qcAccentBlue}{얽힘}으로 거대한 복소 벡터 공간에 정보를 실은 뒤,\\
-            \textcolor{qcTeal}{간섭}으로 오답을 상쇄시키고 정답 확률만 키워 \textcolor{qcAccentBlue}{측정}으로 단 하나의 답을 뽑아내는 장치다.}
-        \end{center}
-    \end{qcblock}
-    \pause
-    \vspace{0.15cm}
-    \begin{qctip}{기업인 관점의 핵심 질문}
-        그렇다면 \textbf{어떤 수학적 구조}를 가진 문제에서 고전 컴퓨터 대비 실제 속도 이득이 발생하며, 현재 어디까지 와 있는가?
+    \vspace{-0.05cm}
+    \begin{qctip}{읽는 순서}
+        회로는 왼쪽에서 오른쪽으로 시간 순서대로 그리지만, 행렬 곱은 입력에 가까운 $U_1$부터 오른쪽에서 왼쪽으로 작용함.
     \end{qctip}
 \end{frame}
 
-% Slide 4: Pillar 1 - Superposition & Unitary Gates
-\begin{frame}{원리 1: 중첩(Superposition)과 유니터리 게이트}
-    \begin{columns}[T]
-        \column{0.52\textwidth}
-        \begin{qcblock}{큐비트 = $\mathbb{C}^2$의 단위 벡터}
-            계산기저 $\ket{0} = \begin{pmatrix}1\\0\end{pmatrix}$, $\ket{1} = \begin{pmatrix}0\\1\end{pmatrix}$에 대하여:
-            $$\ket{\psi} = \alpha\ket{0} + \beta\ket{1} = \begin{pmatrix}\alpha\\\beta\end{pmatrix}, \quad \alpha,\beta \in \mathbb{C}$$
-            정규화 조건 ($\ell_2$-norm):
-            $$\normsq{\alpha} + \normsq{\beta} = 1$$
-        \end{qcblock}
-        \column{0.45\textwidth}
-        \begin{qcblock}{양자 게이트 = 유니터리 행렬}
-            벡터의 길이를 보존해야 하므로 모든 게이트 $U$는 유니터리 행렬:
-            $$U^\dagger U = U U^\dagger = I$$
-            예: Hadamard 게이트
-            $$H = \frac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}, \quad H\ket{0} = \frac{\ket{0}+\ket{1}}{\sqrt{2}}$$
-        \end{qcblock}
-    \end{columns}
-    \pause
-    \vspace{0.25cm}
-    \begin{qctip}{직관 번역}
-        \begin{itemize}
-            \item \textbf{수학 전공자}: 중첩은 신비한 물리 현상이 아니라, 기저 벡터 $\{\ket{0}, \ket{1}\}$의 \textbf{복소 일차결합(linear combination)}이다.
-            \pause
-            \item \textbf{기업인}: \texttt{0}과 \texttt{1}을 동시에 확정한 것이 아니라, 두 가능성에 대한 \textbf{복소 가중치(진폭)}를 함께 들고 있는 상태다.
-        \end{itemize}
-    \end{qctip}
-\end{frame}
-
-% Slide 5: Pillar 2 - Entanglement
-\begin{frame}{원리 2: 얽힘(Entanglement) --- 왜 $2n$이 아니라 $2^n$인가?}
-    \begin{qcblock}{다중 큐비트의 상태 공간: 직합($\oplus$)이 아닌 텐서곱($\otimes$)}
-        $n$개의 큐비트를 합칠 때 상태공간의 차원은 $2n$이 아니라 지수적으로 증가한다:
-        $$(\mathbb{C}^2)^{\otimes n} \cong \mathbb{C}^{2^n} \qquad (\text{기저: }\ket{00\cdots 0},\ \ldots,\ \ket{11\cdots 1})$$
-    \end{qcblock}
-    \pause
-    \vspace{0.15cm}
+% Slide 3: Single Qubit & Superposition
+\begin{frame}{큐비트와 중첩}
     \begin{columns}[T]
         \column{0.48\textwidth}
-        \begin{qctip}{독립 상태 (Product State, Rank 1)}
-            $$\ket{\psi_1} \otimes \ket{\psi_2}$$
+        \begin{qcblock}{고전 비트 vs 큐비트}
             \begin{itemize}
-                \item 개별 벡터의 곱으로 인수분해됨
+                \item 고전 비트: \texttt{0} 또는 \texttt{1} 중 한 상태만 가짐
                 \pause
-                \item $n$개가 모두 독립이면 파라미터가 $2n$개뿐 $\to$ 고전 컴퓨터로도 쉽게 시뮬레이션
+                \item 계산기저 정의:
+                $$\ket{0} = \begin{pmatrix}1\\0\end{pmatrix}, \qquad \ket{1} = \begin{pmatrix}0\\1\end{pmatrix}$$
+                \pause
+                \item 큐비트 상태는 $\mathbb{C}^2$ 위 두 기저의 복소 일차결합(중첩)으로 표현됨:
+                $$\ket{\psi} = \alpha\ket{0} + \beta\ket{1} = \begin{pmatrix}\alpha\\\beta\end{pmatrix}, \quad \alpha,\beta \in \mathbb{C}$$
+            \end{itemize}
+        \end{qcblock}
+        \column{0.48\textwidth}
+        \begin{qctip}{확률 진폭의 의미}
+            \begin{itemize}
+                \item $\alpha, \beta$를 각각 \texttt{0}과 \texttt{1}의 \textbf{확률 진폭(probability amplitude)}이라 부름
+                \pause
+                \item 계수가 실수 음수나 복소수를 가질 수 있어 이후 연산에서 상쇄와 보강이 일어남
             \end{itemize}
         \end{qctip}
+    \end{columns}
+\end{frame}
+
+% Slide 4: Measurement & Born Rule
+\begin{frame}{측정과 보른 규칙}
+    \begin{qcblock}{보른 규칙(Born Rule)과 상태 붕괴}
+        상태 $\ket{\psi} = \alpha\ket{0} + \beta\ket{1}$를 계산기저에서 측정할 때:
+        \begin{itemize}
+            \item 결과 \texttt{0}이 나올 확률 $\Pr(0) = \normsq{\alpha}$, 결과 \texttt{1}이 나올 확률 $\Pr(1) = \normsq{\beta}$
+            \pause
+            \item 관측 직후 상태 벡터는 실제 나온 결과인 $\ket{0}$ 또는 $\ket{1}$로 고정(붕괴)됨
+            \pause
+            \item 확률의 총합은 $1$이어야 하므로 모든 상태 벡터는 $\ell_2$-단위벡터 조건을 만족함:
+            $$\normsq{\alpha} + \normsq{\beta} = 1 \iff \|\ket{\psi}\|_2 = 1$$
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qcalert}{진폭의 부호와 측정}
+        $\ket{+} := \frac{1}{\sqrt{2}}(\ket{0}+\ket{1})$와 $\ket{-} := \frac{1}{\sqrt{2}}(\ket{0}-\ket{1})$는 측정 시 둘 다 \texttt{0}과 \texttt{1}을 각각 $50\%$ 확률로 출력함. 부호 차이는 단독 측정에서는 보이지 않으나, 뒤이은 게이트 연산에서 다른 결과를 만듦.
+    \end{qcalert}
+\end{frame}
+
+% Slide 5: Quantum Gates & Unitarity
+\begin{frame}{양자 게이트와 유니터리 행렬}
+    \begin{qcblock}{보른 규칙에서 나오는 유니터리 제약}
+        \begin{itemize}
+            \item 상태 변환 $U$ 이후에도 측정 확률 총합은 $1$로 유지되어야 함: $\|U\ket{\psi}\|_2 = \|\ket{\psi}\|_2 = 1$
+            \pause
+            \item 임의의 단위벡터에 대해 유클리드 노름을 보존하는 선형 변환은 유니터리 행렬임 ($U^* := \overline{U}^T$):
+            $$U^* U = U U^* = I$$
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.1cm}
+    \begin{qcblock}{대표적인 단일 큐비트 게이트와 회로 기호}
+        $$X = \begin{pmatrix}0 & 1\\ 1 & 0\end{pmatrix} \text{ (비트 반전)}, \quad
+          Z = \begin{pmatrix}1 & 0\\ 0 & -1\end{pmatrix} \text{ (위상 반전)}, \quad
+          H = \frac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix} \text{ (Hadamard)}$$
+        \begin{center}
+        \begin{tikzpicture}[scale=0.88, transform shape,
+            gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.46cm, font=\scriptsize\bfseries}
+        ]
+            \draw[thick, qcDarkBlue!80] (0,0) -- (2.0,0);
+            \node[gate] at (1.0,0) {$X$};
+            \node[right, font=\scriptsize] at (2.1,0) {$X\ket{0}=\ket{1}$};
+
+            \draw[thick, qcDarkBlue!80] (4.3,0) -- (6.3,0);
+            \node[gate, fill=qcDarkBlue!12] at (5.3,0) {$Z$};
+            \node[right, font=\scriptsize] at (6.4,0) {$Z\ket{1}=-\ket{1}$};
+
+            \draw[thick, qcDarkBlue!80] (8.7,0) -- (10.7,0);
+            \node[gate, fill=qcTeal!15, draw=qcTeal!85!black] at (9.7,0) {$H$};
+            \node[right, font=\scriptsize] at (10.8,0) {$H\ket{0}=\ket{+}$, $H\ket{1}=\ket{-}$};
+        \end{tikzpicture}
+        \end{center}
+    \end{qcblock}
+\end{frame}
+
+% Slide 6: Multi-Qubit Space & Kronecker Product
+\begin{frame}{다중 큐비트 공간과 크로네커 곱}
+    \begin{qcblock}{상태공간의 지수적 확장}
+        \begin{itemize}
+            \item $n$개의 큐비트를 결합한 공간은 직합($\mathbb{C}^{2n}$)이 아닌 크로네커 곱(Kronecker product)으로 구성됨:
+            $$(\mathbb{C}^2)^{\otimes n} \cong \mathbb{C}^{2^n}$$
+            \pause
+            \item 2큐비트 기저 예시: $\;\ket{00} = \ket{0}\otimes\ket{0},\ \ket{01} = \ket{0}\otimes\ket{1},\ \ket{10} = \ket{1}\otimes\ket{0},\ \ket{11} = \ket{1}\otimes\ket{1}$
+            \pause
+            \item 초기 바닥 상태 축약 표기: $\;\ket{0}^{\otimes n} := \underbrace{\ket{0}\otimes\cdots\otimes\ket{0}}_{n\text{개}} = \ket{0\cdots 0}$
+            \pause
+            \item 임의의 $n$큐비트 상태는 $\ket{\psi} = \sum_{x \in \{0,1\}^n} c_x \ket{x}$ ($\sum \normsq{c_x} = 1$)
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.08cm}
+    \begin{qctip}{회로의 병렬 게이트 표기}
+        서로 다른 큐비트 선에 나란히 놓인 게이트 $U$와 $V$는 크로네커 곱 $(U \otimes V)$로 동시에 작용함 (한쪽만 게이트가 있으면 $U \otimes I$).
+    \end{qctip}
+\end{frame}
+
+% Slide 7: Multi-Qubit Born Rule (Joint & Partial Measurement)
+\begin{frame}{다중 큐비트의 보른 규칙: 결합확률과 부분 측정}
+    \begin{qcblock}{전체 측정과 독립 결합확률}
+        \begin{itemize}
+            \item 계산기저 전체 측정 시 확률 $\Pr(x) = \normsq{c_x}$로 단 하나의 $n$비트 문자열 $x$ 관측
+            \pause
+            \item 독립 곱 상태 $(\alpha_0\ket{0}+\alpha_1\ket{1}) \otimes (\beta_0\ket{0}+\beta_1\ket{1}) = \sum_{i,j}\alpha_i\beta_j\ket{ij}$에 보른 규칙을 적용하면:
+            $$\Pr(ij) = \normsq{\alpha_i \beta_j} = \normsq{\alpha_i}\normsq{\beta_j} = \Pr(q_1 = i)\Pr(q_2 = j)$$
+            \pause
+            \item 즉 크로네커 곱 위의 보른 규칙은 독립 확률변수의 결합확률분포와 일치함
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.1cm}
+    \begin{qctip}{2큐비트 부분 측정 (첫 큐비트만 관측)}
+        $\ket{\psi} = c_{00}\ket{00} + c_{01}\ket{01} + c_{10}\ket{10} + c_{11}\ket{11}$ 에서 첫 큐비트가 \texttt{0}으로 측정될 확률과 붕괴 상태:
+        $$\Pr(q_1 = 0) = \normsq{c_{00}} + \normsq{c_{01}}, \qquad \ket{\psi_{\text{after}}} = \frac{c_{00}\ket{00} + c_{01}\ket{01}}{\sqrt{\normsq{c_{00}} + \normsq{c_{01}}}}$$
+    \end{qctip}
+\end{frame}
+
+% Slide 8: Entanglement & Controlled Gates
+\begin{frame}{얽힘과 제어 게이트}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.58\textwidth}
+        \begin{qcblock}{CNOT($\mathrm{CX}$) 게이트와 얽힘 상태 생성}
+            검은 점(\textbullet)은 제어 비트가 \texttt{1}일 때만 타깃($\oplus$)에 $X$를 적용함을 뜻함 ($\mathrm{CX}\ket{x, y} = \ket{x, x \oplus y}$):
+            $$\ket{00} \xrightarrow{H \otimes I} \frac{\ket{00} + \ket{10}}{\sqrt{2}} \xrightarrow{\mathrm{CX}} \ket{\Phi^+} = \frac{\ket{00} + \ket{11}}{\sqrt{2}}$$
+        \end{qcblock}
+        \column{0.39\textwidth}
+        \begin{center}
+        \begin{tikzpicture}[scale=0.95, transform shape,
+            gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.45cm, font=\scriptsize\bfseries}
+        ]
+            \draw[thick, qcDarkBlue!80] (0, 0.8) -- (3.3, 0.8);
+            \draw[thick, qcDarkBlue!80] (0, 0.0) -- (3.3, 0.0);
+            \node[left, font=\scriptsize] at (0, 0.8) {$q_0:\ket{0}$};
+            \node[left, font=\scriptsize] at (0, 0.0) {$q_1:\ket{0}$};
+            \node[gate] at (0.95, 0.8) {$H$};
+            \node[circle, fill=black, inner sep=2.2pt] (ctrl) at (2.2, 0.8) {};
+            \node[circle, draw, thick, fill=white, minimum size=0.42cm, inner sep=0pt] (targ) at (2.2, 0.0) {};
+            \draw[thick] (targ.north) -- (targ.south);
+            \draw[thick] (targ.west) -- (targ.east);
+            \draw[thick] (ctrl) -- (targ.north);
+            \node[font=\tiny, above] at (2.2, 1.05) {$\mathrm{CX}$};
+            \node[right, font=\scriptsize] at (3.3, 0.4) {$\ket{\Phi^+}$};
+        \end{tikzpicture}
+        \end{center}
+    \end{columns}
+    \pause
+    \vspace{0.12cm}
+    \begin{columns}[T,onlytextwidth]
         \column{0.48\textwidth}
-        \begin{qcalert}{얽힘 상태 (Entangled State, Rank $\ge 2$)}
-            $$\ket{\Phi^+} = \frac{1}{\sqrt{2}}\bigl(\ket{00} + \ket{11}\bigr)$$
-            \begin{itemize}
-                \item 어떤 $u \otimes v$ 꼴로도 \textbf{인수분해 불가}
-                \pause
-                \item 얽힘이 있어야 상태가 $2^n$차원 공간 전체의 상관관계를 활용 (고전 모사의 메모리 장벽)
-            \end{itemize}
+        \begin{qctip}{곱 상태 (독립, 인수분해 가능)}
+            $\ket{\psi_1} \otimes \ket{\psi_2}$ 형태로 인수분해됨. 수직 연결이 없는 병렬 게이트($H \otimes I$)만으로는 독립 상태가 유지됨.
+        \end{qctip}
+        \column{0.48\textwidth}
+        \begin{qcalert}{얽힘 상태 ($\ket{\Phi^+}$, 인수분해 불가)}
+            어떤 $u, v \in \mathbb{C}^2$로도 $u \otimes v$ 분해 불가. 부분 측정 시 첫 큐비트가 \texttt{0}이면 $\Pr(q_1=0)=\frac{1}{2}$로 $\ket{00}$에 사영되어 둘째 큐비트도 \texttt{0}으로 확정됨.
         \end{qcalert}
     \end{columns}
 \end{frame}
 
-% Slide 6: Pillar 3 - Measurement & Collapse
-\begin{frame}{원리 3: 측정(Measurement)과 붕괴 --- 왜 중첩만으로는 부족한가?}
-    \begin{qcblock}{게이트 연산 vs 측정}
-        \begin{itemize}
-            \item \textbf{양자 게이트($U$)}: 선형적 $\cdot$ 결정론적 $\cdot$ 가역적 ($\ket{\psi} \mapsto U\ket{\psi}$)
-            \pause
-            \item \textbf{측정(Measurement)}: 비선형적 $\cdot$ \textbf{확률적} $\cdot$ 비가역적 과정
-        \end{itemize}
-    \end{qcblock}
-    \pause
-    \vspace{0.15cm}
-    \begin{qcblock}{Born 규칙과 사영(Collapse)}
-        $n$큐비트 상태 $\ket{\psi} = \sum_{x \in \{0,1\}^n} c_x \ket{x}$를 계산기저에서 측정하면:
-        \begin{itemize}
-            \item 확률 $\Pr(x) = \normsq{c_x}$ 로 \textbf{단 하나의 비트열 $x$}만 관측되며, 상태는 $\ket{x}$로 고정(붕괴)된다.
-            \pause
-            \item \textbf{얽힘과의 연결}: $\ket{\Phi^+} = \frac{1}{\sqrt{2}}(\ket{00}+\ket{11})$에서 첫 큐비트가 \texttt{0}으로 측정되면, 둘째 큐비트도 조건부로 즉시 \texttt{0}으로 확정된다.
-        \end{itemize}
-    \end{qcblock}
-    \pause
-    \vspace{0.15cm}
-    \begin{qcalert}{결정적 병목: 읽는 순간 정보는 1개의 답으로 압축된다}
-        균등 중첩($c_x = 1/\sqrt{2^n}$) 상태로 곧바로 측정하면, $2^n$개 중 \textbf{무작위로 1개를 뽑는 것과 같다!}
-    \end{qcalert}
-\end{frame}
-
-% Slide 7: Breakthrough - Interference
-\begin{frame}{돌파구: 고전 확률($\ell_1$) vs 양자 간섭($\ell_2$)}
+% Slide 9: Quantum Interference (L1 vs L2)
+\begin{frame}{양자 간섭: 확률($\ell_1$)과 진폭($\ell_2$)의 차이}
     \begin{center}
     \resizebox{0.94\textwidth}{!}{%
     \begin{tabular}{lll}
@@ -157,132 +220,466 @@
     \textbf{구분} & \textbf{고전 확률론 (Markov Chain)} & \textbf{양자 계산 (Unitary Circuit)} \\
     \midrule
     상태 벡터 & $p \in \mathbb{R}_{\ge 0}^{2^n},\ \sum p_i = 1$ ($\ell_1$ 정규화) & $\psi \in \mathbb{C}^{2^n},\ \sum \normsq{c_i} = 1$ ($\ell_2$ 정규화) \\
-    연산 행렬 & 확률 행렬 ($M_{ij} \ge 0$, \textbf{음수 불가}) & 유니터리 행렬 ($U^\dagger U = I$, \textbf{부호$\cdot$위상 허용}) \\
-    경로 합산 & 확률은 더할수록 커지기만 함 & \textbf{반대 위상이 만나면 $0$으로 상쇄 (간섭)} \\
+    연산 행렬 & 확률 행렬 ($M_{ij} \ge 0$, 비음수만 허용) & 유니터리 행렬 ($U^* U = I$, 음수$\cdot$복소수 허용) \\
+    경로 합산 & 여러 경로의 확률을 더하면 커지기만 함 & 반대 부호$\cdot$위상이 만나면 $0$으로 상쇄됨 \\
     \bottomrule
     \end{tabular}%
     }
     \end{center}
     \pause
     \vspace{0.2cm}
-    \begin{qcblock}{한 줄 수식 시연: $H^2 = I$ 에서 일어나는 상쇄 간섭}
-        $$\ket{0} \;\xrightarrow{\;H\;}\; \frac{\ket{0} + \ket{1}}{\sqrt{2}} \;\xrightarrow{\;H\;}\; \frac{(\ket{0} + \ket{1}) + (\ket{0} - \ket{1})}{2} = 1\ket{0} + \underbrace{\left(\frac{1}{2} - \frac{1}{2}\right)}_{=\,0}\ket{1} = \ket{0}$$
+    \begin{qcblock}{양자 간섭(Quantum Interference)}
+        \begin{itemize}
+            \item 유니터리 행렬 곱셈 과정에서 서로 다른 계산 경로의 진폭이 더해짐
+            \pause
+            \item 같은 부호의 경로는 진폭이 커지고(\textbf{보강 간섭}), 반대 부호의 경로는 서로 지워짐(\textbf{상쇄 간섭})
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 10: Single-Qubit Interference Examples (H^2=I and HZH) with Circuits
+\begin{frame}{단일 큐비트 회로로 보는 간섭}
+    \begin{qcblock}{예제 1: 두 경로의 상쇄 ($H^2 = I$)}
+        \begin{center}
+        \begin{tikzpicture}[scale=0.85, transform shape,
+            gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.42cm, font=\scriptsize\bfseries},
+            meas/.style={rectangle, draw=gray!70!black, thick, fill=gray!15, minimum size=0.42cm, font=\scriptsize\bfseries}
+        ]
+            \draw[thick, qcDarkBlue!80] (0,0) -- (3.3,0);
+            \node[left, font=\scriptsize] at (0,0) {$\ket{0}$};
+            \node[gate] at (0.85,0) {$H$};
+            \node[gate] at (1.85,0) {$H$};
+            \node[meas] at (2.85,0) {$M$};
+            \node[right, font=\scriptsize] at (3.5,0) {$\ket{0} \xrightarrow{H} \frac{\ket{0}+\ket{1}}{\sqrt{2}} \xrightarrow{H} 1\ket{0} + \left(\frac{1}{2}-\frac{1}{2}\right)\ket{1} = \ket{0}$};
+        \end{tikzpicture}
+        \end{center}
+        \begin{itemize}
+            \item \texttt{1}로 향하는 두 경로의 진폭 $+\frac{1}{2}$과 $-\frac{1}{2}$이 상쇄되어 $\Pr(0) = 1$, $\Pr(1) = 0$이 됨
+        \end{itemize}
     \end{qcblock}
     \pause
-    \vspace{0.15cm}
-    \begin{qctip}{핵심 통찰}
-        \texttt{1}로 향하는 두 경로의 진폭 $+\frac{1}{2}$과 $-\frac{1}{2}$이 만나 상쇄된다. 양자 알고리즘은 \textbf{오답 경로는 상쇄, 정답 경로는 보강}하도록 회로를 설계하는 기술이다.
+    \vspace{0.08cm}
+    \begin{qctip}{예제 2: 위상 반전 $Z$와 간섭의 결합 ($H \to Z \to H$)}
+        \begin{center}
+        \begin{tikzpicture}[scale=0.85, transform shape,
+            gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.42cm, font=\scriptsize\bfseries},
+            zgate/.style={rectangle, draw=red!75!black, thick, fill=red!12, minimum size=0.42cm, font=\scriptsize\bfseries},
+            meas/.style={rectangle, draw=gray!70!black, thick, fill=gray!15, minimum size=0.42cm, font=\scriptsize\bfseries}
+        ]
+            \draw[thick, qcDarkBlue!80] (0,0) -- (4.2,0);
+            \node[left, font=\scriptsize] at (0,0) {$\ket{0}$};
+            \node[gate] at (0.8,0) {$H$};
+            \node[zgate] at (1.75,0) {$Z$};
+            \node[gate] at (2.7,0) {$H$};
+            \node[meas] at (3.7,0) {$M$};
+            \node[right, font=\scriptsize] at (4.4,0) {$\ket{0} \xrightarrow{H} \frac{\ket{0}+\ket{1}}{\sqrt{2}} \xrightarrow{Z} \frac{\ket{0}-\ket{1}}{\sqrt{2}} \xrightarrow{H} \ket{1}$};
+        \end{tikzpicture}
+        \end{center}
+        \begin{itemize}
+            \item 중간의 $Z$ 게이트는 직후 측정 확률($50\% / 50\%$)을 바꾸지 않으나, 뒤의 $H$를 만나면 출력 확률을 $\ket{0}$($100\%$)에서 $\ket{1}$($100\%$)로 전환함
+        \end{itemize}
     \end{qctip}
 \end{frame}
 
-% Slide 8: Grover's Algorithm via 2D Geometry
-\begin{frame}{대표 알고리즘: Grover 탐색 --- 반사 2번 = 2차원 회전}
-    \begin{columns}[T]
-        \column{0.56\textwidth}
-        \begin{qcblock}{문제와 속도 이득}
-            정렬되지 않은 $N = 2^n$개 중 정답 $\ket{w}$ 찾기:
+% Slide 11: Dirac Outer Product & Grover Amplitude Evolution
+\begin{frame}{Dirac 외적과 Grover 알고리즘의 진폭 증폭}
+    \begin{qcblock}{Bra 표기와 반사 연산자 $O_w, D$}
+        \begin{itemize}
+            \item $\bra{\psi} := \ket{\psi}^*$ (켤레전치 행벡터), 외적 $\ketbra{u}{v}$는 행렬을 만듦 ($\ketbra{w}{w}\ket{w}=\ket{w}$, $x\ne w$이면 $0$)
+            \pause
+            \item 균등 중첩 $\ket{s} := H^{\otimes n}\ket{0}^{\otimes n} = \frac{1}{\sqrt{N}}\sum_{x=0}^{N-1}\ket{x}$ ($N=2^n$) 위에서:
             \begin{itemize}
-                \item 고전: 평균 $O(N)$번 확인
-                \pause
-                \item 양자(Grover): \textbf{$O(\sqrt{N})$}번 ($N=10^6 \to \sim 10^3$)
+                \item \textbf{Oracle} $O_w := I - 2\ketbra{w}{w}$ (정답 $\ket{w}$ 부호만 $-1$로 반전)
+                \item \textbf{Diffusion} $D := 2\ketbra{s}{s} - I$ (진폭 평균 $\bar{a} := \frac{1}{N}\sum_x a_x$ 기준 반사: $a_x \mapsto 2\bar{a} - a_x$)
             \end{itemize}
-        \end{qcblock}
-        \pause
-        \vspace{0.15cm}
-        \begin{qcblock}{선형대수 기하학: $\mathrm{span}\{\ket{w}, \ket{s_\perp}\}$ 위의 회전}
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.08cm}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.84]
+        \begin{scope}[xshift=0cm]
+            \node[font=\footnotesize\bfseries] at (1.5, 2.05) {1. 초기 $\ket{s}$};
+            \draw[->, gray] (-0.2, 0) -- (3.3, 0);
+            \foreach \x in {0.3, 0.9, 1.5, 2.1, 2.7} {
+                \fill[qcAccentBlue!70] (\x-0.18, 0) rectangle (\x+0.18, 0.68);
+            }
+            \node[font=\scriptsize, red!80!black] at (1.5, -0.3) {$w$};
+            \draw[dashed, qcDarkBlue] (-0.1, 0.68) -- (3.2, 0.68);
+            \node[font=\tiny, right] at (3.2, 0.68) {$\bar{a}$};
+        \end{scope}
+
+        \node[font=\large] at (4.0, 0.65) {$\xrightarrow{O_w}$};
+
+        \begin{scope}[xshift=4.7cm]
+            \node[font=\footnotesize\bfseries] at (1.5, 2.05) {2. Oracle 부호 반전};
+            \draw[->, gray] (-0.2, 0) -- (3.3, 0);
+            \foreach \x in {0.3, 0.9, 2.1, 2.7} {
+                \fill[qcAccentBlue!70] (\x-0.18, 0) rectangle (\x+0.18, 0.68);
+            }
+            \fill[red!75!black] (1.5-0.18, 0) rectangle (1.5+0.18, -0.68);
+            \node[font=\scriptsize, red!80!black] at (1.5, -0.98) {$w$ (음수)};
+            \draw[dashed, qcDarkBlue] (-0.1, 0.41) -- (3.2, 0.41);
+            \node[font=\tiny, right] at (3.2, 0.41) {$\bar{a}'$};
+        \end{scope}
+
+        \node[font=\large] at (8.7, 0.65) {$\xrightarrow{D}$};
+
+        \begin{scope}[xshift=9.4cm]
+            \node[font=\footnotesize\bfseries] at (1.5, 2.05) {3. 평균선 $\bar{a}'$ 기준 반사};
+            \draw[->, gray] (-0.2, 0) -- (3.3, 0);
+            \foreach \x in {0.3, 0.9, 2.1, 2.7} {
+                \fill[qcAccentBlue!45] (\x-0.18, 0) rectangle (\x+0.18, 0.14);
+            }
+            \fill[qcTeal] (1.5-0.18, 0) rectangle (1.5+0.18, 1.50);
+            \node[font=\scriptsize, qcTeal!80!black] at (1.5, -0.3) {$w$ 증폭};
+            \draw[dashed, qcDarkBlue] (-0.1, 0.41) -- (3.2, 0.41);
+        \end{scope}
+    \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+% Slide 12: Grover Geometry - 2D Rotation
+\begin{frame}{Grover 알고리즘의 기하학: 2차원 회전과 $O(\sqrt{N})$ 가속}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.56\textwidth}
+        \begin{qcblock}{부분공간 $\mathrm{span}\{\ket{w}, \ket{s_\perp}\}$ 위의 회전}
+            $\ket{s_\perp} := \frac{1}{\sqrt{N-1}}\sum_{x \ne w}\ket{x}$ 에 대해 $\ket{s} = \cos(\tfrac{\theta}{2})\ket{s_\perp} + \sin(\tfrac{\theta}{2})\ket{w}$ ($\sin(\tfrac{\theta}{2}) = \frac{1}{\sqrt{N}}$)임:
             \begin{itemize}
-                \item \textbf{Oracle} $O_w = I - 2\ketbra{w}{w}$: $\ket{s_\perp}$ 축 대칭 반사
+                \item $O_w$($\ket{s_\perp}$ 축 반사)와 $D$($\ket{s}$ 축 반사)의 합성 $G = D O_w$는 \textbf{각도 $\theta$의 회전}임
                 \pause
-                \item \textbf{Diffusion} $D = 2\ketbra{s}{s} - I$: $\ket{s}$ 축 대칭 반사
+                \item $k$회 적용 후: $G^k\ket{s} = \cos\bigl(\tfrac{2k+1}{2}\theta\bigr)\ket{s_\perp} + \sin\bigl(\tfrac{2k+1}{2}\theta\bigr)\ket{w}$
                 \pause
-                \item 사잇각 $\theta/2$인 두 반사의 합성 $\implies$ \textbf{각도 $\theta$ 회전}
-                \item $\sin(\theta/2) = \frac{1}{\sqrt{N}} \implies$ 약 $\frac{\pi}{4}\sqrt{N}$회 후 $\ket{w}$ 도달
+                \item $k \approx \frac{\pi}{4}\sqrt{N}$회 후 측정 시 높은 확률로 $\ket{w}$ 관측 ($O(N) \to O(\sqrt{N})$)
+                \pause
+                \item 최적 횟수를 넘기면 $\ket{w}$를 지나쳐 성공 확률이 다시 감소함
             \end{itemize}
         \end{qcblock}
 
         \column{0.41\textwidth}
         \begin{center}
-        \begin{tikzpicture}[scale=2.2]
+        \begin{tikzpicture}[scale=2.0]
             \draw[->, thick, gray] (-0.1,0) -- (1.35,0) node[right, black]{\scriptsize $\ket{s_\perp}$};
             \draw[->, thick, gray] (0,-0.45) -- (0,1.25) node[above, black]{\scriptsize $\ket{w}$};
-            % Initial state |s>
             \draw[->, very thick, qcAccentBlue] (0,0) -- (0.95,0.28) node[right]{\scriptsize $\ket{s}$};
-            % After Oracle O_w|s>
             \draw[->, thick, dashed, red!75!black] (0,0) -- (0.95,-0.28) node[right]{\scriptsize $O_w\ket{s}$};
-            % After Diffusion D O_w|s>
             \draw[->, very thick, qcTeal] (0,0) -- (0.68,0.73) node[above right]{\scriptsize $G\ket{s}$};
-            % Angle arcs
             \draw[qcAccentBlue] (0.35,0) arc (0:16.4:0.35);
             \node[qcAccentBlue] at (0.48,0.08) {\tiny $\theta/2$};
             \draw[qcTeal, thick] (0.50,0.147) arc (16.4:47:0.52);
             \node[qcTeal] at (0.52,0.38) {\tiny $\theta$};
         \end{tikzpicture}
         \end{center}
-        \vspace{-0.1cm}
-        \begin{qctip}{오버슈팅 주의}
-            회전 횟수를 넘기면 벡터가 $\ket{w}$를 지나쳐 정답 확률이 다시 감소한다.
-        \end{qctip}
     \end{columns}
 \end{frame}
 
-% Slide 9: Reality Check & Application Map
-\begin{frame}{현실적 지형도: 어디에 쓰고, 지금 어디까지 왔나?}
-    \begin{qcblock}{양자 알고리즘의 3대 응용 축}
+% Slide 13: Defining MCZ & Matrix Representation
+\begin{frame}{다중 제어 $Z$ ($\mathrm{MCZ}$) 정의와 행렬 표현}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.64\textwidth}
+        \begin{qcblock}{다중 제어 $Z$ 게이트 ($\mathrm{MCZ}$)}
+            \begin{itemize}
+                \item 모든 제어 비트(\textbullet)가 \texttt{1}일 때만 타깃 큐비트에 $Z$ 게이트를 적용함
+                \pause
+                \item 따라서 모든 비트가 \texttt{1}인 상태만 부호가 반전됨:
+                {\small
+                $$\mathrm{MCZ}\ket{1\cdots 1} = -\ket{1\cdots 1},\quad \mathrm{MCZ}\ket{x} = \ket{x}\ (x \ne 1\cdots 1)$$}
+            \end{itemize}
+        \end{qcblock}
+        \column{0.33\textwidth}
+        \begin{center}
+        \begin{tikzpicture}[scale=0.92, transform shape,
+            zgate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcDarkBlue!12, minimum size=0.44cm, font=\scriptsize\bfseries}
+        ]
+            \foreach \i/\y in {0/1.2, 1/0.6, 2/0.0} {
+                \draw[thick, qcDarkBlue!80] (0, \y) -- (2.4, \y);
+                \node[left, font=\scriptsize] at (0, \y) {$q_{\i}$};
+            }
+            \draw[thick] (1.2, 1.2) -- (1.2, 0.0);
+            \fill[black] (1.2, 1.2) circle (2.2pt);
+            \fill[black] (1.2, 0.6) circle (2.2pt);
+            \node[zgate] at (1.2, 0.0) {$Z$};
+            \node[below, font=\scriptsize\bfseries] at (1.2, -0.38) {$\mathrm{MCZ}_3$ ($n=3$)};
+        \end{tikzpicture}
+        \end{center}
+    \end{columns}
+    \pause
+    \vspace{0.08cm}
+    \begin{qcblock}{행렬 표현 ($n=2$ 및 일반 $n$큐비트)}
+        {\small
+        $$\mathrm{CZ} = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & -1 \end{pmatrix}, \qquad \mathrm{MCZ}_n = \operatorname{diag}(\underbrace{1, 1, \ldots, 1}_{2^n - 1},\, -1) = I_{2^n} - 2\ketbra{1\cdots 1}{1\cdots 1}$$}
         \begin{itemize}
-            \item \textbf{탐색 / 진폭 증폭}: Grover 알고리즘 ($O(\sqrt{N})$ 이차 가속)
+            \item $2^n$개 계산기저 중 마지막 성분($\ket{1\cdots 1}$)의 부호만 $-1$로 바꾸는 $2^n \times 2^n$ 대각 유니터리 행렬임
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 14: Grover Operator Decomposition via MCZ
+\begin{frame}{$\mathrm{MCZ}$를 이용한 Grover 연산자 분해}
+    \begin{qcblock}{Toy Oracle $O_w$ 분해 ($w = \texttt{101}$ 예시)}
+        \begin{itemize}
+            \item \texttt{0}인 위치($q_1$) 앞뒤에 $X$ 게이트를 배치해 $\ket{101} \leftrightarrow \ket{111}$로 매핑한 뒤 $\mathrm{MCZ}_3$를 적용함
             \pause
-            \item \textbf{대수적 구조 / 암호}: Shor 알고리즘 --- $\mathbb{Z}_N^\times$의 주기 찾기로 RSA$\cdot$ECC 해독 가능 (대규모 오류정정 필요)
+            \item 행렬 표현:
+            $$O_{101} = (I \otimes X \otimes I)\,\mathrm{MCZ}_3\,(I \otimes X \otimes I) = \operatorname{diag}(1,1,1,1,1,-1,1,1)$$
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.12cm}
+    \begin{qcblock}{Diffusion 연산자 $D$ 분해}
+        \begin{itemize}
+            \item $\ket{s} = H^{\otimes n}\ket{0}^{\otimes n}$과 $X^{\otimes n}\ket{0}^{\otimes n} = \ket{1}^{\otimes n}$을 대입하면:
+            $$D = 2\ketbra{s}{s} - I = -H^{\otimes n} X^{\otimes n}\,\mathrm{MCZ}_n\,X^{\otimes n} H^{\otimes n}$$
             \pause
-            \item \textbf{최적화 \& 자연 모사}: QAOA(Max-Cut$\cdot$물류 조합최적화 휴리스틱), 양자화학$\cdot$신소재 분자 시뮬레이션
+            \item 전체 부호 $-1$은 전역 위상으로 측정 확률 $\normsq{c_x}$를 바꾸지 않으므로 회로에서 생략 가능함
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 14: Full Grover Circuit Diagram (n=3, w=101)
+\begin{frame}{Grover 전체 양자 회로 ($n=3,\; w = \texttt{101}$ 예시)}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.95, transform shape,
+        gate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!15, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt},
+        xgate/.style={rectangle, draw=red!75!black, thick, fill=red!12, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt},
+        dxgate/.style={rectangle, draw=qcTeal!85!black, thick, fill=qcTeal!15, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt},
+        zgate/.style={rectangle, draw=qcDarkBlue, thick, fill=qcDarkBlue!12, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt},
+        meas/.style={rectangle, draw=gray!70!black, thick, fill=gray!15, minimum size=0.46cm, font=\scriptsize\bfseries, inner sep=1pt}
+    ]
+        \foreach \i/\y in {0/1.5, 1/0.75, 2/0.0} {
+            \draw[thick, qcDarkBlue!80] (0, \y) -- (8.6, \y);
+            \draw[thick, qcDarkBlue!80] (9.3, \y) -- (10.7, \y);
+            \node[left, font=\scriptsize\bfseries] at (0, \y) {$q_{\i} : \ket{0}$};
+        }
+        % H^{\otimes 3}
+        \foreach \y in {1.5, 0.75, 0.0} {
+            \node[gate] at (0.75, \y) {$H$};
+        }
+        \node[font=\scriptsize\bfseries, qcAccentBlue] at (0.75, -0.55) {$\ket{s}$ 준비};
+
+        % Oracle O_101: X on q1(0.75) -> MCZ -> X on q1(0.75)
+        \node[xgate] at (1.75, 0.75) {$X$};
+        \draw[thick] (2.55, 1.5) -- (2.55, 0.0);
+        \fill[black] (2.55, 1.5) circle (2.2pt);
+        \fill[black] (2.55, 0.75) circle (2.2pt);
+        \node[zgate] at (2.55, 0.0) {$Z$};
+        \node[xgate] at (3.35, 0.75) {$X$};
+        \draw[dashed, red!75!black, thick, rounded corners=3pt] (1.35, -0.34) rectangle (3.75, 1.86);
+        \node[font=\scriptsize\bfseries, red!75!black, above] at (2.55, 1.88) {Oracle $O_{101}$};
+
+        % Diffusion D: H -> X -> MCZ -> X -> H
+        \foreach \y in {1.5, 0.75, 0.0} {
+            \node[dxgate] at (4.45, \y) {$H$};
+            \node[dxgate] at (5.25, \y) {$X$};
+            \node[dxgate] at (6.85, \y) {$X$};
+            \node[dxgate] at (7.65, \y) {$H$};
+        }
+        \draw[thick] (6.05, 1.5) -- (6.05, 0.0);
+        \fill[black] (6.05, 1.5) circle (2.2pt);
+        \fill[black] (6.05, 0.75) circle (2.2pt);
+        \node[zgate] at (6.05, 0.0) {$Z$};
+        \draw[dashed, qcTeal!85!black, thick, rounded corners=3pt] (4.05, -0.34) rectangle (8.05, 1.86);
+        \node[font=\scriptsize\bfseries, qcTeal!85!black, above] at (6.05, 1.88) {Diffusion $D$};
+
+        % Outer box G = D O_w
+        \draw[dashed, qcAccentBlue, thick, rounded corners=5pt] (1.20, -0.50) rectangle (8.22, 2.34);
+        \node[font=\scriptsize\bfseries, qcAccentBlue] at (4.71, -0.82) {$G = D O_w$ ($\times k^*$ 반복)};
+
+        \node[font=\large\bfseries, qcDarkBlue] at (8.95, 0.75) {$\cdots$};
+        \foreach \y in {1.5, 0.75, 0.0} {
+            \node[meas] at (10.0, \y) {$M$};
+        }
+        \node[font=\scriptsize\bfseries, gray!70!black] at (10.0, -0.55) {측정 ($w$)};
+    \end{tikzpicture}
+    \end{center}
+    \pause
+    \vspace{0.15cm}
+    \begin{qctip}{회로 읽는 법}
+        $O_{101}$ 블록은 $q_1$에만 $X$-샌드위치를 두어 $\ket{101}$의 부호만 뒤집고, Diffusion $D$ 블록은 정답 $w$와 무관하게 모든 큐비트에 동일하게 적용됨.
+    \end{qctip}
+\end{frame}
+
+% Slide 15: Beyond Toy Grover - Verification Oracle Circuit
+\begin{frame}{Toy Grover를 넘어: 검산 규칙 기반 Grover 회로}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.90, transform shape,
+        box/.style={rectangle, draw=qcDarkBlue, thick, fill=qcAccentBlue!12, minimum height=0.58cm, align=center, font=\scriptsize\bfseries, inner sep=4pt},
+        zgate/.style={rectangle, draw=red!75!black, thick, fill=red!12, minimum size=0.46cm, font=\scriptsize\bfseries}
+    ]
+        \draw[very thick, qcDarkBlue!85] (0, 0.9) -- (10.2, 0.9);
+        \draw[thick, qcDarkBlue!80] (0, 0.0) -- (10.2, 0.0);
+        \node[left, font=\scriptsize\bfseries] at (0, 0.9) {후보 $\ket{x}$ ($n$큐비트)};
+        \node[left, font=\scriptsize\bfseries] at (0, 0.0) {검산 보조 $\ket{0}$};
+
+        \node[box, minimum width=1.9cm, minimum height=1.35cm] (uf) at (2.2, 0.45) {검산 회로 $U_f$\\{\tiny ($f(x)$ 계산)}};
+        \node[font=\tiny, above] at (4.15, 0.95) {$\ket{x}$};
+        \node[font=\tiny, below] at (4.15, -0.05) {$\ket{f(x)}$};
+
+        \node[zgate] (z) at (5.3, 0.0) {$Z$};
+        \node[font=\tiny, below] at (5.3, -0.3) {$Z\ket{f(x)}=(-1)^{f(x)}\ket{f(x)}$};
+
+        \node[box, fill=qcTeal!12, draw=qcTeal!85!black, minimum width=2.2cm, minimum height=1.35cm] (ufdag) at (7.7, 0.45) {역연산 $U_f^*$\\{\tiny (보조 큐비트 정리)}};
+
+        \draw[dashed, red!75!black, thick, rounded corners=4pt] (0.95, -0.68) rectangle (9.2, 1.45);
+        \node[font=\scriptsize\bfseries, red!75!black, above] at (5.08, 1.48) {검산 오라클 $O_f : \ket{x}\ket{0} \mapsto (-1)^{f(x)}\ket{x}\ket{0}$};
+
+        \node[right, font=\scriptsize] at (10.2, 0.9) {$\to D$ 적용};
+        \node[right, font=\scriptsize] at (10.2, 0.0) {$\ket{0}$ 복원};
+    \end{tikzpicture}
+    \end{center}
+    \pause
+    \vspace{0.05cm}
+    \begin{qcblock}{Toy Grover와의 차이점}
+        \begin{itemize}
+            \item \textbf{Toy Grover}: 정답 $w$를 미리 지정해 $O_w$를 하드코딩함 (공식 및 회로 검증용)
+            \pause
+            \item \textbf{검산 규칙 기반 Grover}: 정답은 모르나 후보 $x$가 조건을 만족하는지 판별하는 회로 $U_f$로 $f(x)=1$인 상태만 $Z$로 부호 반전 후, 역연산 $U_f^*$로 보조 큐비트를 $\ket{0}$으로 복원해야 $D$ 간섭이 정상 작동함
+            \pause
+            \item 조건을 만족하는 해가 $M$개일 때 최적 반복 횟수는 $k^* \approx \frac{\pi}{4}\sqrt{\frac{N}{M}}$로 줄어듦
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 16: Verification Grover Concrete Example (8-node 2-coloring, M=2)
+\begin{frame}{검산 Grover 예시: 8-노드 2-색칠 문제 ($M=2$)}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.92, transform shape,
+        vnode/.style={circle, draw=qcDarkBlue, thick, minimum size=0.54cm, font=\scriptsize\bfseries}
+    ]
+        \foreach \i/\col in {0/qcAccentBlue!22, 1/qcTeal!25, 2/qcAccentBlue!22, 3/qcTeal!25, 4/qcAccentBlue!22, 5/qcTeal!25, 6/qcAccentBlue!22, 7/qcTeal!25} {
+            \node[vnode, fill=\col] (n\i) at (\i*1.15, 0) {$q_{\i}$};
+        }
+        \draw[thick] (n0)--(n1)--(n2)--(n3)--(n4)--(n5)--(n6)--(n7);
+    \end{tikzpicture}\\[0.18cm]
+    \begin{tikzpicture}[scale=0.90, transform shape,
+        sbox/.style={rectangle, draw=qcDarkBlue, thick, rounded corners=3pt, minimum height=0.64cm, align=center, font=\scriptsize\bfseries, inner sep=4pt},
+        arr/.style={->, thick, qcDarkBlue}
+    ]
+        \node[sbox, fill=qcAccentBlue!12] (m1) at (0, 0) {메인 8큐비트\\{\tiny 후보 색칠 $x$}};
+        \node[sbox, fill=orange!15, draw=orange!80!black] (m2) at (3.35, 0) {간선 검산 ($U_f$)\\{\tiny 인접 색 다름($q_i \ne q_{i+1}$) 기록}};
+        \node[sbox, fill=red!12, draw=red!75!black] (m3) at (6.85, 0) {모두 참이면 $Z$\\{\tiny 후보 $x$ 부호 $-1$}};
+        \node[sbox, fill=qcTeal!15, draw=qcTeal!85!black] (m4) at (10.15, 0) {역연산 ($U_f^*$)\\{\tiny 보조 큐비트 $\ket{0}$ 복원}};
+        \draw[arr] (m1) -- (m2);
+        \draw[arr] (m2) -- (m3);
+        \draw[arr] (m3) -- (m4);
+    \end{tikzpicture}
+    \end{center}
+    \pause
+    \vspace{0.08cm}
+    \begin{qcblock}{정답을 몰라도 해를 찾는 구조}
+        \begin{itemize}
+            \item \textbf{규칙과 해}: 인접한 색(\texttt{0}/\texttt{1})이 모두 달라야 함 $\implies$ $N=2^8=256$가지 중 정답 $M=2$개(\texttt{01010101}, \texttt{10101010})
+            \pause
+            \item \textbf{검산 조건만 회로화}: 정답 비트열을 적지 않고 ``인접한 두 비트가 다른지''만 검사하면 조건 통과 해만 증폭됨
+            \pause
+            \item \textbf{반복 횟수 단축}: $k^* = \left\lfloor \frac{\pi}{4}\sqrt{\frac{256}{2}} \right\rfloor = \mathbf{8\text{회}}$ 반복 시 약 $99.56\%$ 확률로 두 정답 중 하나 관측
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 18: Concrete Gate-Level Verification Oracle Circuit (2-Coloring)
+\begin{frame}{검산 오라클 회로 예시: 2-색칠 ($U_f \to \mathrm{MCZ} \to U_f^*$)}
+    \begin{center}
+    \begin{tikzpicture}[scale=0.86, transform shape,
+        zgate/.style={rectangle, draw=red!75!black, thick, fill=red!12, minimum size=0.36cm, font=\tiny\bfseries, inner sep=1pt}
+    ]
+        % Helper macro for CX: control at (x, yc), target at (x, yt)
+        % Wires: q0..q3 at y=2.52, 2.10, 1.68, 1.26; a0..a2 at y=0.72, 0.30, -0.12
+        \foreach \i/\y in {0/2.52, 1/2.10, 2/1.68, 3/1.26} {
+            \draw[thick, qcDarkBlue!80] (0, \y) -- (10.1, \y);
+            \node[left, font=\scriptsize\bfseries] at (0, \y) {$q_{\i}$};
+        }
+        \foreach \i/\y in {0/0.72, 1/0.30, 2/-0.12} {
+            \draw[thick, qcDarkBlue!75] (0, \y) -- (10.1, \y);
+            \node[left, font=\scriptsize] at (0, \y) {$a_{\i}:\ket{0}$};
+        }
+
+        % U_f: Edge checks (CX pairs)
+        \foreach \x/\yc/\yt in {
+            0.85/2.52/0.72, 1.38/2.10/0.72,
+            2.05/2.10/0.30, 2.58/1.68/0.30,
+            3.25/1.68/-0.12, 3.78/1.26/-0.12
+        } {
+            \draw[thick, orange!80!black] (\x, \yc) -- (\x, \yt);
+            \fill[orange!80!black] (\x, \yc) circle (2.0pt);
+            \draw[thick, orange!80!black, fill=white] (\x, \yt) circle (0.14cm);
+            \draw[thick, orange!80!black] (\x, \yt+0.14) -- (\x, \yt-0.14);
+            \draw[thick, orange!80!black] (\x-0.14, \yt) -- (\x+0.14, \yt);
+        }
+        \draw[dashed, orange!80!black, thick, rounded corners=3pt] (0.45, -0.40) rectangle (4.18, 2.82);
+        \node[font=\scriptsize\bfseries, orange!80!black, above] at (2.31, 2.84) {간선 검산 $U_f$ ($a_i = q_i \oplus q_{i+1}$)};
+
+        % MCZ on ancillas a0, a1, a2
+        \draw[thick, red!75!black] (5.05, 0.72) -- (5.05, -0.12);
+        \fill[red!75!black] (5.05, 0.72) circle (2.1pt);
+        \fill[red!75!black] (5.05, 0.30) circle (2.1pt);
+        \node[zgate] at (5.05, -0.12) {$Z$};
+        \draw[dashed, red!75!black, thick, rounded corners=3pt] (4.55, -0.40) rectangle (5.55, 1.00);
+        \node[font=\scriptsize\bfseries, red!75!black, above] at (5.05, 1.02) {$\mathrm{MCZ}$};
+
+        % U_f^*: Uncompute (reversed CX pairs)
+        \foreach \x/\yc/\yt in {
+            6.32/1.26/-0.12, 6.85/1.68/-0.12,
+            7.52/1.68/0.30, 8.05/2.10/0.30,
+            8.72/2.10/0.72, 9.25/2.52/0.72
+        } {
+            \draw[thick, qcTeal!85!black] (\x, \yc) -- (\x, \yt);
+            \fill[qcTeal!85!black] (\x, \yc) circle (2.0pt);
+            \draw[thick, qcTeal!85!black, fill=white] (\x, \yt) circle (0.14cm);
+            \draw[thick, qcTeal!85!black] (\x, \yt+0.14) -- (\x, \yt-0.14);
+            \draw[thick, qcTeal!85!black] (\x-0.14, \yt) -- (\x+0.14, \yt);
+        }
+        \draw[dashed, qcTeal!85!black, thick, rounded corners=3pt] (5.92, -0.40) rectangle (9.65, 2.82);
+        \node[font=\scriptsize\bfseries, qcTeal!85!black, above] at (7.78, 2.84) {역연산 $U_f^*$ (보조 큐비트 복원)};
+
+        \node[right, font=\scriptsize] at (10.1, 1.89) {$\to D$ 적용};
+        \node[right, font=\scriptsize] at (10.1, 0.30) {$\ket{0}$ 복원};
+    \end{tikzpicture}
+    \end{center}
+    \pause
+    \vspace{0.02cm}
+    \begin{qcblock}{회로 동작 원리 (4-노드 예시 $\to$ 8-노드 확장)}
+        \begin{itemize}
+            \item 각 간선 $(q_i, q_{i+1})$에 $\mathrm{CX}$ 2개를 적용하면 $a_i = q_i \oplus q_{i+1}$이 되어 인접 색이 다를 때만 $a_i = \texttt{1}$임
+            \pause
+            \item 모든 $a_i = \texttt{1}$일 때만 $\mathrm{MCZ}$로 부호를 반전한 뒤, 역순 $\mathrm{CX}$($U_f^*$)로 $a_i$를 $\ket{0}$으로 복원함 (8-노드 문제는 같은 간선 블록 7개로 확장됨)
+        \end{itemize}
+    \end{qcblock}
+\end{frame}
+
+% Slide 19: Scope, Limits & Hardware Reality
+\begin{frame}{적용 가능한 문제와 현재 하드웨어 제약}
+    \begin{qcblock}{양자 가속이 작동하는 구조와 경계}
+        \begin{itemize}
+            \item \textbf{유리한 구조}: 비구조 탐색(Grover, $O(\sqrt{N})$), 유한군 $\mathbb{Z}_N^\times$ 주기 찾기(Shor, 소인수분해), 조합최적화 근사(QAOA), 분자$\cdot$물리 시뮬레이션
+            \pause
+            \item \textbf{분명한 한계}: 구조가 없는 일반 $NP$-완전 문제를 다항 시간에 해결하지 못하며, 특정 수학 구조에 특화된 보조 연산기로 작동함
         \end{itemize}
     \end{qcblock}
     \pause
     \vspace{0.15cm}
-    \begin{qcalert}{현실의 벽: 왜 지금 당장 모든 서버를 대체하지 못할까?}
+    \begin{qcalert}{하드웨어 현황: 물리 큐비트에서 논리 큐비트로}
         \begin{itemize}
-            \item 중첩과 얽힘은 외부 환경과 부딪히면 빠르게 망가진다 (\textbf{결어긋남 / 노이즈}).
+            \item 중첩과 얽힘은 외부 잡음과 만나면 상대 위상이 깨지는 \textbf{결어긋남(decoherence)}에 취약함
             \pause
-            \item 현재(NISQ 시대)는 수십$\sim$수백 개의 물리 큐비트가 노이즈를 안고 동작하는 단계이며, 다수의 물리 큐비트를 묶어 \textbf{오류정정된 논리 큐비트(Fault-Tolerant)}를 만드는 전환기에 있다.
+            \item 현재는 수십$\sim$수백 개의 노이즈 있는 물리 큐비트 단계(NISQ)이며, 다수의 물리 큐비트로 오류를 정정하는 \textbf{논리 큐비트(Fault-Tolerant)} 구현이 진행 중임
         \end{itemize}
     \end{qcalert}
 \end{frame}
 
-% Slide 10: Takeaways for Mathematicians & Business Leaders
-\begin{frame}{청중별 정리: 수학 전공자 \& 기업인을 위한 다음 스텝}
-    \begin{columns}[T]
-        \column{0.48\textwidth}
-        \begin{qcblock}{수학 전공자께}
-            \begin{itemize}
-                \item 물리학 배경 없이도 \textbf{선형대수, 군론$\cdot$표현론, 그래프$\cdot$최적화, 선형오류정정부호}만으로 즉시 진입 가능
-                \item \texttt{NumPy} 행렬 곱과 \texttt{Qiskit Aer} 시뮬레이터로 오늘 본 회로를 직접 검증할 수 있음
-                \item 핵심 연구 주제: 양자 알고리즘 설계, 양자 오류정정 부호(QLDPC 등), 변분 최적화 수렴성
-            \end{itemize}
-        \end{qcblock}
-        \column{0.48\textwidth}
-        \begin{qctip}{기업인께}
-            \begin{itemize}
-                \item 양자컴퓨터는 CPU/GPU 대체재가 아니라 \textbf{특정 수학 구조에 특화된 보조 연산기}
-                \item 단기적으로는 ``우리 문제(탐색$\cdot$최적화$\cdot$분자 모사)가 양자 가속 구조와 맞는가''를 시뮬레이터로 검증하는 단계
-                \item 중장기적으로는 \textbf{양자내성암호(PQC)} 전환 및 핵심 병목 문제의 PoC 축적이 중요
-            \end{itemize}
-        \end{qctip}
-    \end{columns}
-\end{frame}
-
-% Slide 11: Summary & Q&A
+% Slide 18: Summary & Q&A
 \begin{frame}{요약 및 Q\&A}
-    \begin{qcblock}{30분 핵심 요약}
+    \begin{qcblock}{전체 구조 요약}
         \begin{itemize}
-            \item \textbf{중첩}: $\mathbb{C}^2$ 기저의 복소 일차결합 $\ket{\psi} = \alpha\ket{0} + \beta\ket{1}$, 게이트는 유니터리 행렬 $U$
-            \item \textbf{얽힘}: $(\mathbb{C}^2)^{\otimes n}$에서 인수분해되지 않는 상태 $\to$ $2^n$차원 상관관계 활성화
-            \item \textbf{측정}: 확률 $\normsq{c_x}$로 단 하나의 비트열만 관측 $\to$ 중첩만으론 공짜 병렬성이 안 됨
-            \item \textbf{간섭}: $\ell_2$ 복소 진폭의 상쇄$\cdot$보강으로 측정 직전 정답 확률을 증폭 (예: Grover 2D 회전)
+            \item \textbf{사용 흐름과 회로}: $\ket{0}^{\otimes n}$ 초기화 $\to$ 게이트 회로($U^* U = I$) $\to$ 반복 측정(shots)
+            \item \textbf{보른 규칙과 크로네커 곱}: $\ket{\psi} = \sum c_x \ket{x}$, 결합확률 $\Pr(x) = \normsq{c_x}$ 및 부분 측정
+            \item \textbf{얽힘과 제어 게이트}: $(\mathbb{C}^2)^{\otimes n}$에서 분리되지 않는 상태($\mathrm{CX}$ 등)로 $2^n$차원 상관관계 형성
+            \item \textbf{간섭과 탐색}: $\ell_2$ 위상 조절($H \to Z \to H$)에서 Grover($O_w, O_f, \mathrm{MCZ}, D$) 회로로 확장
         \end{itemize}
     \end{qcblock}
     \vspace{0.25cm}
     \begin{center}
-        {\Large \textbf{질문해 주세요 (Q\&A)}}\\[0.15cm]
-        {\small 예상 질문: 측정 반복(shots) 비용 $\cdot$ $NP$-완전 문제의 한계 $\cdot$ 실습 시작 방법}
+        {\Large \textbf{Q\&A}}
     \end{center}
 \end{frame}
 
