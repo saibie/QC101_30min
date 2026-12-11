@@ -1,0 +1,289 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+\input{preamble.tex}
+
+\title[물리 없이 30분 만에 보는 양자컴퓨팅]{물리 없이 30분 만에 보는 양자컴퓨팅}
+\subtitle{선형대수로 이해하는 중첩, 얽힘, 측정, 그리고 간섭}
+\author{QC101}
+\date{\today}
+
+\begin{document}
+
+% Slide 1: Title
+\frame{\titlepage}
+
+% Slide 2: 30-Minute Roadmap
+\begin{frame}{30분 특강 로드맵 및 대상}
+    \begin{qcblock}{대상 및 출발점}
+        \begin{itemize}
+            \item \textbf{청중}: 선형대수$\cdot$확률론에 익숙한 \textbf{수학 전공자} + 핵심 가치와 한계가 궁금한 \textbf{기업인}
+            \pause
+            \item \textbf{전제}: 양자역학 사전 지식 없음 $\to$ 물리 비유 대신 \textbf{벡터$\cdot$행렬$\cdot$텐서곱}의 언어로 전개
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{center}
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tabular}{clcp{8.2cm}}
+    \toprule
+    \textbf{구간} & \textbf{주제} & \textbf{시간} & \textbf{핵심 질문과 내용} \\
+    \midrule
+    \textbf{1부} & \textbf{도입: 오해 깨기} & 3분 & ``모든 답을 동시에 읽는다''는 오해 정정 및 오늘의 핵심 테제 \\
+    \textbf{2부} & \textbf{양자컴퓨팅의 3대 원리} & 11분 & \textbf{중첩}(선형결합) $\to$ \textbf{얽힘}(텐서곱 비분리성) $\to$ \textbf{측정}(확률적 붕괴) \\
+    \textbf{3부} & \textbf{왜 빨라지는가: 간섭과 Grover} & 8분 & $\ell_1$ 확률 vs $\ell_2$ 진폭, $H^2=I$ 상쇄, 2차원 회전으로 보는 $O(\sqrt{N})$ 탐색 \\
+    \textbf{4부} & \textbf{현실과 응용 지도} & 3분 & 노이즈(결어긋남), NISQ vs 오류정정, Shor$\cdot$QAOA, 청중별 다음 스텝 \\
+    \textbf{Q\&A} & \textbf{질의응답} & 5분 & 샘플링 비용, $NP$-완전 문제, 입문 및 검증 경로 \\
+    \bottomrule
+    \end{tabular}%
+    }
+    \end{center}
+\end{frame}
+
+% Slide 3: Breaking Myths
+\begin{frame}{대중적 오해 깨기: 양자컴퓨터는 공짜 병렬 계산기가 아니다}
+    \begin{qcalert}{흔히 듣는 두 가지 오해}
+        \begin{itemize}
+            \item ``큐비트는 \texttt{0}과 \texttt{1}을 동시에 계산해서 모든 답을 한꺼번에 읽는다.'' $\longrightarrow$ \textbf{사실이 아님}
+            \pause
+            \item ``양자컴퓨터는 모든 문제를 지수적으로 빠르게 푼다.'' $\longrightarrow$ \textbf{사실이 아님}
+        \end{itemize}
+    \end{qcalert}
+    \pause
+    \vspace{0.2cm}
+    \begin{qcblock}{오늘 강연의 핵심 테제 (한 문장)}
+        \begin{center}
+            \textbf{양자컴퓨터는 \textcolor{qcAccentBlue}{중첩}과 \textcolor{qcAccentBlue}{얽힘}으로 거대한 복소 벡터 공간에 정보를 실은 뒤,\\
+            \textcolor{qcTeal}{간섭}으로 오답을 상쇄시키고 정답 확률만 키워 \textcolor{qcAccentBlue}{측정}으로 단 하나의 답을 뽑아내는 장치다.}
+        \end{center}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qctip}{기업인 관점의 핵심 질문}
+        그렇다면 \textbf{어떤 수학적 구조}를 가진 문제에서 고전 컴퓨터 대비 실제 속도 이득이 발생하며, 현재 어디까지 와 있는가?
+    \end{qctip}
+\end{frame}
+
+% Slide 4: Pillar 1 - Superposition & Unitary Gates
+\begin{frame}{원리 1: 중첩(Superposition)과 유니터리 게이트}
+    \begin{columns}[T]
+        \column{0.52\textwidth}
+        \begin{qcblock}{큐비트 = $\mathbb{C}^2$의 단위 벡터}
+            계산기저 $\ket{0} = \begin{pmatrix}1\\0\end{pmatrix}$, $\ket{1} = \begin{pmatrix}0\\1\end{pmatrix}$에 대하여:
+            $$\ket{\psi} = \alpha\ket{0} + \beta\ket{1} = \begin{pmatrix}\alpha\\\beta\end{pmatrix}, \quad \alpha,\beta \in \mathbb{C}$$
+            정규화 조건 ($\ell_2$-norm):
+            $$\normsq{\alpha} + \normsq{\beta} = 1$$
+        \end{qcblock}
+        \column{0.45\textwidth}
+        \begin{qcblock}{양자 게이트 = 유니터리 행렬}
+            벡터의 길이를 보존해야 하므로 모든 게이트 $U$는 유니터리 행렬:
+            $$U^\dagger U = U U^\dagger = I$$
+            예: Hadamard 게이트
+            $$H = \frac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}, \quad H\ket{0} = \frac{\ket{0}+\ket{1}}{\sqrt{2}}$$
+        \end{qcblock}
+    \end{columns}
+    \pause
+    \vspace{0.25cm}
+    \begin{qctip}{직관 번역}
+        \begin{itemize}
+            \item \textbf{수학 전공자}: 중첩은 신비한 물리 현상이 아니라, 기저 벡터 $\{\ket{0}, \ket{1}\}$의 \textbf{복소 일차결합(linear combination)}이다.
+            \pause
+            \item \textbf{기업인}: \texttt{0}과 \texttt{1}을 동시에 확정한 것이 아니라, 두 가능성에 대한 \textbf{복소 가중치(진폭)}를 함께 들고 있는 상태다.
+        \end{itemize}
+    \end{qctip}
+\end{frame}
+
+% Slide 5: Pillar 2 - Entanglement
+\begin{frame}{원리 2: 얽힘(Entanglement) --- 왜 $2n$이 아니라 $2^n$인가?}
+    \begin{qcblock}{다중 큐비트의 상태 공간: 직합($\oplus$)이 아닌 텐서곱($\otimes$)}
+        $n$개의 큐비트를 합칠 때 상태공간의 차원은 $2n$이 아니라 지수적으로 증가한다:
+        $$(\mathbb{C}^2)^{\otimes n} \cong \mathbb{C}^{2^n} \qquad (\text{기저: }\ket{00\cdots 0},\ \ldots,\ \ket{11\cdots 1})$$
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \begin{qctip}{독립 상태 (Product State, Rank 1)}
+            $$\ket{\psi_1} \otimes \ket{\psi_2}$$
+            \begin{itemize}
+                \item 개별 벡터의 곱으로 인수분해됨
+                \pause
+                \item $n$개가 모두 독립이면 파라미터가 $2n$개뿐 $\to$ 고전 컴퓨터로도 쉽게 시뮬레이션
+            \end{itemize}
+        \end{qctip}
+        \column{0.48\textwidth}
+        \begin{qcalert}{얽힘 상태 (Entangled State, Rank $\ge 2$)}
+            $$\ket{\Phi^+} = \frac{1}{\sqrt{2}}\bigl(\ket{00} + \ket{11}\bigr)$$
+            \begin{itemize}
+                \item 어떤 $u \otimes v$ 꼴로도 \textbf{인수분해 불가}
+                \pause
+                \item 얽힘이 있어야 상태가 $2^n$차원 공간 전체의 상관관계를 활용 (고전 모사의 메모리 장벽)
+            \end{itemize}
+        \end{qcalert}
+    \end{columns}
+\end{frame}
+
+% Slide 6: Pillar 3 - Measurement & Collapse
+\begin{frame}{원리 3: 측정(Measurement)과 붕괴 --- 왜 중첩만으로는 부족한가?}
+    \begin{qcblock}{게이트 연산 vs 측정}
+        \begin{itemize}
+            \item \textbf{양자 게이트($U$)}: 선형적 $\cdot$ 결정론적 $\cdot$ 가역적 ($\ket{\psi} \mapsto U\ket{\psi}$)
+            \pause
+            \item \textbf{측정(Measurement)}: 비선형적 $\cdot$ \textbf{확률적} $\cdot$ 비가역적 과정
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qcblock}{Born 규칙과 사영(Collapse)}
+        $n$큐비트 상태 $\ket{\psi} = \sum_{x \in \{0,1\}^n} c_x \ket{x}$를 계산기저에서 측정하면:
+        \begin{itemize}
+            \item 확률 $\Pr(x) = \normsq{c_x}$ 로 \textbf{단 하나의 비트열 $x$}만 관측되며, 상태는 $\ket{x}$로 고정(붕괴)된다.
+            \pause
+            \item \textbf{얽힘과의 연결}: $\ket{\Phi^+} = \frac{1}{\sqrt{2}}(\ket{00}+\ket{11})$에서 첫 큐비트가 \texttt{0}으로 측정되면, 둘째 큐비트도 조건부로 즉시 \texttt{0}으로 확정된다.
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qcalert}{결정적 병목: 읽는 순간 정보는 1개의 답으로 압축된다}
+        균등 중첩($c_x = 1/\sqrt{2^n}$) 상태로 곧바로 측정하면, $2^n$개 중 \textbf{무작위로 1개를 뽑는 것과 같다!}
+    \end{qcalert}
+\end{frame}
+
+% Slide 7: Breakthrough - Interference
+\begin{frame}{돌파구: 고전 확률($\ell_1$) vs 양자 간섭($\ell_2$)}
+    \begin{center}
+    \resizebox{0.94\textwidth}{!}{%
+    \begin{tabular}{lll}
+    \toprule
+    \textbf{구분} & \textbf{고전 확률론 (Markov Chain)} & \textbf{양자 계산 (Unitary Circuit)} \\
+    \midrule
+    상태 벡터 & $p \in \mathbb{R}_{\ge 0}^{2^n},\ \sum p_i = 1$ ($\ell_1$ 정규화) & $\psi \in \mathbb{C}^{2^n},\ \sum \normsq{c_i} = 1$ ($\ell_2$ 정규화) \\
+    연산 행렬 & 확률 행렬 ($M_{ij} \ge 0$, \textbf{음수 불가}) & 유니터리 행렬 ($U^\dagger U = I$, \textbf{부호$\cdot$위상 허용}) \\
+    경로 합산 & 확률은 더할수록 커지기만 함 & \textbf{반대 위상이 만나면 $0$으로 상쇄 (간섭)} \\
+    \bottomrule
+    \end{tabular}%
+    }
+    \end{center}
+    \pause
+    \vspace{0.2cm}
+    \begin{qcblock}{한 줄 수식 시연: $H^2 = I$ 에서 일어나는 상쇄 간섭}
+        $$\ket{0} \;\xrightarrow{\;H\;}\; \frac{\ket{0} + \ket{1}}{\sqrt{2}} \;\xrightarrow{\;H\;}\; \frac{(\ket{0} + \ket{1}) + (\ket{0} - \ket{1})}{2} = 1\ket{0} + \underbrace{\left(\frac{1}{2} - \frac{1}{2}\right)}_{=\,0}\ket{1} = \ket{0}$$
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qctip}{핵심 통찰}
+        \texttt{1}로 향하는 두 경로의 진폭 $+\frac{1}{2}$과 $-\frac{1}{2}$이 만나 상쇄된다. 양자 알고리즘은 \textbf{오답 경로는 상쇄, 정답 경로는 보강}하도록 회로를 설계하는 기술이다.
+    \end{qctip}
+\end{frame}
+
+% Slide 8: Grover's Algorithm via 2D Geometry
+\begin{frame}{대표 알고리즘: Grover 탐색 --- 반사 2번 = 2차원 회전}
+    \begin{columns}[T]
+        \column{0.56\textwidth}
+        \begin{qcblock}{문제와 속도 이득}
+            정렬되지 않은 $N = 2^n$개 중 정답 $\ket{w}$ 찾기:
+            \begin{itemize}
+                \item 고전: 평균 $O(N)$번 확인
+                \pause
+                \item 양자(Grover): \textbf{$O(\sqrt{N})$}번 ($N=10^6 \to \sim 10^3$)
+            \end{itemize}
+        \end{qcblock}
+        \pause
+        \vspace{0.15cm}
+        \begin{qcblock}{선형대수 기하학: $\mathrm{span}\{\ket{w}, \ket{s_\perp}\}$ 위의 회전}
+            \begin{itemize}
+                \item \textbf{Oracle} $O_w = I - 2\ketbra{w}{w}$: $\ket{s_\perp}$ 축 대칭 반사
+                \pause
+                \item \textbf{Diffusion} $D = 2\ketbra{s}{s} - I$: $\ket{s}$ 축 대칭 반사
+                \pause
+                \item 사잇각 $\theta/2$인 두 반사의 합성 $\implies$ \textbf{각도 $\theta$ 회전}
+                \item $\sin(\theta/2) = \frac{1}{\sqrt{N}} \implies$ 약 $\frac{\pi}{4}\sqrt{N}$회 후 $\ket{w}$ 도달
+            \end{itemize}
+        \end{qcblock}
+
+        \column{0.41\textwidth}
+        \begin{center}
+        \begin{tikzpicture}[scale=2.2]
+            \draw[->, thick, gray] (-0.1,0) -- (1.35,0) node[right, black]{\scriptsize $\ket{s_\perp}$};
+            \draw[->, thick, gray] (0,-0.45) -- (0,1.25) node[above, black]{\scriptsize $\ket{w}$};
+            % Initial state |s>
+            \draw[->, very thick, qcAccentBlue] (0,0) -- (0.95,0.28) node[right]{\scriptsize $\ket{s}$};
+            % After Oracle O_w|s>
+            \draw[->, thick, dashed, red!75!black] (0,0) -- (0.95,-0.28) node[right]{\scriptsize $O_w\ket{s}$};
+            % After Diffusion D O_w|s>
+            \draw[->, very thick, qcTeal] (0,0) -- (0.68,0.73) node[above right]{\scriptsize $G\ket{s}$};
+            % Angle arcs
+            \draw[qcAccentBlue] (0.35,0) arc (0:16.4:0.35);
+            \node[qcAccentBlue] at (0.48,0.08) {\tiny $\theta/2$};
+            \draw[qcTeal, thick] (0.50,0.147) arc (16.4:47:0.52);
+            \node[qcTeal] at (0.52,0.38) {\tiny $\theta$};
+        \end{tikzpicture}
+        \end{center}
+        \vspace{-0.1cm}
+        \begin{qctip}{오버슈팅 주의}
+            회전 횟수를 넘기면 벡터가 $\ket{w}$를 지나쳐 정답 확률이 다시 감소한다.
+        \end{qctip}
+    \end{columns}
+\end{frame}
+
+% Slide 9: Reality Check & Application Map
+\begin{frame}{현실적 지형도: 어디에 쓰고, 지금 어디까지 왔나?}
+    \begin{qcblock}{양자 알고리즘의 3대 응용 축}
+        \begin{itemize}
+            \item \textbf{탐색 / 진폭 증폭}: Grover 알고리즘 ($O(\sqrt{N})$ 이차 가속)
+            \pause
+            \item \textbf{대수적 구조 / 암호}: Shor 알고리즘 --- $\mathbb{Z}_N^\times$의 주기 찾기로 RSA$\cdot$ECC 해독 가능 (대규모 오류정정 필요)
+            \pause
+            \item \textbf{최적화 \& 자연 모사}: QAOA(Max-Cut$\cdot$물류 조합최적화 휴리스틱), 양자화학$\cdot$신소재 분자 시뮬레이션
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qcalert}{현실의 벽: 왜 지금 당장 모든 서버를 대체하지 못할까?}
+        \begin{itemize}
+            \item 중첩과 얽힘은 외부 환경과 부딪히면 빠르게 망가진다 (\textbf{결어긋남 / 노이즈}).
+            \pause
+            \item 현재(NISQ 시대)는 수십$\sim$수백 개의 물리 큐비트가 노이즈를 안고 동작하는 단계이며, 다수의 물리 큐비트를 묶어 \textbf{오류정정된 논리 큐비트(Fault-Tolerant)}를 만드는 전환기에 있다.
+        \end{itemize}
+    \end{qcalert}
+\end{frame}
+
+% Slide 10: Takeaways for Mathematicians & Business Leaders
+\begin{frame}{청중별 정리: 수학 전공자 \& 기업인을 위한 다음 스텝}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \begin{qcblock}{수학 전공자께}
+            \begin{itemize}
+                \item 물리학 배경 없이도 \textbf{선형대수, 군론$\cdot$표현론, 그래프$\cdot$최적화, 선형오류정정부호}만으로 즉시 진입 가능
+                \item \texttt{NumPy} 행렬 곱과 \texttt{Qiskit Aer} 시뮬레이터로 오늘 본 회로를 직접 검증할 수 있음
+                \item 핵심 연구 주제: 양자 알고리즘 설계, 양자 오류정정 부호(QLDPC 등), 변분 최적화 수렴성
+            \end{itemize}
+        \end{qcblock}
+        \column{0.48\textwidth}
+        \begin{qctip}{기업인께}
+            \begin{itemize}
+                \item 양자컴퓨터는 CPU/GPU 대체재가 아니라 \textbf{특정 수학 구조에 특화된 보조 연산기}
+                \item 단기적으로는 ``우리 문제(탐색$\cdot$최적화$\cdot$분자 모사)가 양자 가속 구조와 맞는가''를 시뮬레이터로 검증하는 단계
+                \item 중장기적으로는 \textbf{양자내성암호(PQC)} 전환 및 핵심 병목 문제의 PoC 축적이 중요
+            \end{itemize}
+        \end{qctip}
+    \end{columns}
+\end{frame}
+
+% Slide 11: Summary & Q&A
+\begin{frame}{요약 및 Q\&A}
+    \begin{qcblock}{30분 핵심 요약}
+        \begin{itemize}
+            \item \textbf{중첩}: $\mathbb{C}^2$ 기저의 복소 일차결합 $\ket{\psi} = \alpha\ket{0} + \beta\ket{1}$, 게이트는 유니터리 행렬 $U$
+            \item \textbf{얽힘}: $(\mathbb{C}^2)^{\otimes n}$에서 인수분해되지 않는 상태 $\to$ $2^n$차원 상관관계 활성화
+            \item \textbf{측정}: 확률 $\normsq{c_x}$로 단 하나의 비트열만 관측 $\to$ 중첩만으론 공짜 병렬성이 안 됨
+            \item \textbf{간섭}: $\ell_2$ 복소 진폭의 상쇄$\cdot$보강으로 측정 직전 정답 확률을 증폭 (예: Grover 2D 회전)
+        \end{itemize}
+    \end{qcblock}
+    \vspace{0.25cm}
+    \begin{center}
+        {\Large \textbf{질문해 주세요 (Q\&A)}}\\[0.15cm]
+        {\small 예상 질문: 측정 반복(shots) 비용 $\cdot$ $NP$-완전 문제의 한계 $\cdot$ 실습 시작 방법}
+    \end{center}
+\end{frame}
+
+\end{document}

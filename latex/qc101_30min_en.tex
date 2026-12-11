@@ -1,0 +1,290 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+\input{preamble.tex}
+
+\title[Quantum Computing Without Physics]{Quantum Computing Without Physics: A 30-Minute Tour}
+\subtitle{Superposition, Entanglement, Measurement, and Interference via Linear Algebra}
+\author{QC101}
+\date{\today}
+
+\begin{document}
+
+% Slide 1: Title
+\frame{\titlepage}
+
+% Slide 2: 30-Minute Roadmap
+\begin{frame}{30-Minute Roadmap \& Audience Fit}
+    \begin{qcblock}{Who This Talk Is For}
+        \begin{itemize}
+            \item \textbf{Audience}: Mostly \textbf{mathematics majors} (no quantum physics background) + \textbf{industry leaders} looking for practical intuition and limits
+            \pause
+            \item \textbf{Approach}: Zero physics prerequisites --- everything is framed with \textbf{vectors, matrices, and tensor products}
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{center}
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tabular}{clcp{8.2cm}}
+    \toprule
+    \textbf{Part} & \textbf{Topic} & \textbf{Time} & \textbf{Core Question \& Content} \\
+    \midrule
+    \textbf{Part 1} & \textbf{Opening: Breaking Myths} & 3 min & Dispelling ``reads all answers at once'' + our one-sentence thesis \\
+    \textbf{Part 2} & \textbf{The Three Pillars} & 11 min & \textbf{Superposition} (linear combination) $\to$ \textbf{Entanglement} (non-separability) $\to$ \textbf{Measurement} (collapse) \\
+    \textbf{Part 3} & \textbf{Interference \& Grover} & 8 min & $\ell_1$ probability vs.\ $\ell_2$ amplitudes, $H^2=I$, 2D rotation achieving $O(\sqrt{N})$ \\
+    \textbf{Part 4} & \textbf{Reality \& Application Map} & 3 min & Decoherence/NISQ, Fault-Tolerance, Shor/QAOA, next steps for math \& business \\
+    \textbf{Q\&A} & \textbf{Open Discussion} & 5 min & Sampling overhead, $NP$-complete problems, getting started \\
+    \bottomrule
+    \end{tabular}%
+    }
+    \end{center}
+\end{frame}
+
+% Slide 3: Breaking Myths
+\begin{frame}{Breaking the Two Biggest Myths}
+    \begin{qcalert}{What Quantum Computing Is NOT}
+        \begin{itemize}
+            \item ``A qubit computes \texttt{0} and \texttt{1} at once and lets us read every answer together.'' $\longrightarrow$ \textbf{False}
+            \pause
+            \item ``Quantum computers speed up every computational problem exponentially.'' $\longrightarrow$ \textbf{False}
+        \end{itemize}
+    \end{qcalert}
+    \pause
+    \vspace{0.2cm}
+    \begin{qcblock}{One-Sentence Thesis}
+        \begin{center}
+            \textbf{A quantum computer uses \textcolor{qcAccentBlue}{superposition} and \textcolor{qcAccentBlue}{entanglement} to encode states in $\mathbb{C}^{2^n}$,\\
+            applies \textcolor{qcTeal}{interference} to cancel wrong amplitudes and amplify the right one,\\
+            and outputs \textcolor{qcAccentBlue}{one classical bitstring} upon \textcolor{qcAccentBlue}{measurement}.}
+        \end{center}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qctip}{The Practical Question}
+        Which \textbf{mathematical structures} yield real speedups over classical hardware, and where does the technology stand today?
+    \end{qctip}
+\end{frame}
+
+% Slide 4: Pillar 1 - Superposition & Unitary Gates
+\begin{frame}{Pillar 1: Superposition \& Unitary Gates}
+    \begin{columns}[T]
+        \column{0.52\textwidth}
+        \begin{qcblock}{Qubit = Unit Vector in $\mathbb{C}^2$}
+            With basis $\ket{0} = \begin{pmatrix}1\\0\end{pmatrix}$ and $\ket{1} = \begin{pmatrix}0\\1\end{pmatrix}$:
+            $$\ket{\psi} = \alpha\ket{0} + \beta\ket{1} = \begin{pmatrix}\alpha\\\beta\end{pmatrix}, \quad \alpha,\beta \in \mathbb{C}$$
+            Normalization ($\ell_2$-norm):
+            $$\normsq{\alpha} + \normsq{\beta} = 1$$
+        \end{qcblock}
+        \column{0.45\textwidth}
+        \begin{qcblock}{Quantum Gate = Unitary Matrix}
+            To preserve unit length, every closed-system operation $U$ is unitary:
+            $$U^\dagger U = U U^\dagger = I$$
+            Example: Hadamard gate
+            $$H = \frac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}, \quad H\ket{0} = \frac{\ket{0}+\ket{1}}{\sqrt{2}}$$
+        \end{qcblock}
+    \end{columns}
+    \pause
+    \vspace{0.25cm}
+    \begin{qctip}{Translating the Intuition}
+        \begin{itemize}
+            \item \textbf{For mathematicians}: Superposition is simply a \textbf{complex linear combination} of basis vectors $\{\ket{0}, \ket{1}\}$.
+            \pause
+            \item \textbf{For business leaders}: Rather than holding two finalized bits, a qubit carries \textbf{complex weights (amplitudes)} across possibilities until readout.
+        \end{itemize}
+    \end{qctip}
+\end{frame}
+
+% Slide 5: Pillar 2 - Entanglement
+\begin{frame}{Pillar 2: Entanglement --- Why $2^n$ Instead of $2n$?}
+    \begin{qcblock}{Multi-Qubit State Space: Tensor Product ($\otimes$), Not Direct Sum ($\oplus$)}
+        Combining $n$ qubits expands the state space exponentially rather than linearly:
+        $$(\mathbb{C}^2)^{\otimes n} \cong \mathbb{C}^{2^n} \qquad (\text{basis: }\ket{00\cdots 0},\ \ldots,\ \ket{11\cdots 1})$$
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \begin{qctip}{Product State (Independent, Rank 1)}
+            $$\ket{\psi_1} \otimes \ket{\psi_2}$$
+            \begin{itemize}
+                \item Factors cleanly into individual states
+                \pause
+                \item $n$ unentangled qubits need only $2n$ parameters $\to$ easy to simulate classically
+            \end{itemize}
+        \end{qctip}
+        \column{0.48\textwidth}
+        \begin{qcalert}{Entangled State (Non-Separable, Rank $\ge 2$)}
+            $$\ket{\Phi^+} = \frac{1}{\sqrt{2}}\bigl(\ket{00} + \ket{11}\bigr)$$
+            \begin{itemize}
+                \item \textbf{Cannot be factored} as $u \otimes v$ for any $u,v \in \mathbb{C}^2$
+                \pause
+                \item Forces the state into the full $2^n$-dimensional space (the exponential memory barrier for classical simulation)
+            \end{itemize}
+        \end{qcalert}
+    \end{columns}
+\end{frame}
+
+% Slide 6: Pillar 3 - Measurement & Collapse
+\begin{frame}{Pillar 3: Measurement \& Collapse --- The Readout Bottleneck}
+    \begin{qcblock}{Unitary Evolution vs.\ Measurement}
+        \begin{itemize}
+            \item \textbf{Quantum Gates ($U$)}: Linear, deterministic, and reversible ($\ket{\psi} \mapsto U\ket{\psi}$)
+            \pause
+            \item \textbf{Measurement}: Non-linear, \textbf{probabilistic}, and irreversible
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qcblock}{Born Rule \& Projection (Collapse)}
+        Measuring $\ket{\psi} = \sum_{x \in \{0,1\}^n} c_x \ket{x}$ in the computational basis:
+        \begin{itemize}
+            \item Returns \textbf{only one bitstring} $x$ with probability $\Pr(x) = \normsq{c_x}$, collapsing the state to $\ket{x}$.
+            \pause
+            \item \textbf{Entanglement + Measurement}: In $\ket{\Phi^+} = \frac{1}{\sqrt{2}}(\ket{00}+\ket{11})$, observing \texttt{0} on qubit 1 immediately guarantees \texttt{0} on qubit 2.
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qcalert}{Why Superposition Alone Is Not Enough}
+        Measuring a uniform superposition ($c_x = 1/\sqrt{2^n}$) directly is equivalent to \textbf{picking one of $2^n$ items uniformly at random!}
+    \end{qcalert}
+\end{frame}
+
+% Slide 7: Breakthrough - Interference
+\begin{frame}{The Breakthrough: $\ell_1$ Probability vs.\ $\ell_2$ Quantum Interference}
+    \begin{center}
+    \resizebox{0.94\textwidth}{!}{%
+    \begin{tabular}{lll}
+    \toprule
+    \textbf{Feature} & \textbf{Classical Probability (Markov Chain)} & \textbf{Quantum Computing (Unitary Circuit)} \\
+    \midrule
+    State Vector & $p \in \mathbb{R}_{\ge 0}^{2^n},\ \sum p_i = 1$ ($\ell_1$ norm) & $\psi \in \mathbb{C}^{2^n},\ \sum \normsq{c_i} = 1$ ($\ell_2$ norm) \\
+    Transition & Stochastic matrix ($M_{ij} \ge 0$, \textbf{non-negative}) & Unitary matrix ($U^\dagger U = I$, \textbf{signed / complex}) \\
+    Combining Paths & Probabilities only add up & \textbf{Opposite phases cancel to $0$ (Interference)} \\
+    \bottomrule
+    \end{tabular}%
+    }
+    \end{center}
+    \pause
+    \vspace{0.2cm}
+    \begin{qcblock}{One-Line Demo: Destructive Interference in $H^2 = I$}
+        $$\ket{0} \;\xrightarrow{\;H\;}\; \frac{\ket{0} + \ket{1}}{\sqrt{2}} \;\xrightarrow{\;H\;}\; \frac{(\ket{0} + \ket{1}) + (\ket{0} - \ket{1})}{2} = 1\ket{0} + \underbrace{\left(\frac{1}{2} - \frac{1}{2}\right)}_{=\,0}\ket{1} = \ket{0}$$
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qctip}{Core Design Principle}
+        The two paths to $\ket{1}$ carry $+\frac{1}{2}$ and $-\frac{1}{2}$ and cancel out. Quantum algorithms engineer circuits so \textbf{wrong paths destructively interfere while right paths reinforce}.
+    \end{qctip}
+\end{frame}
+
+% Slide 8: Grover's Algorithm via 2D Geometry
+\begin{frame}{One Algorithm in Detail: Grover's Search as 2D Rotation}
+    \begin{columns}[T]
+        \column{0.56\textwidth}
+        \begin{qcblock}{Problem \& Speedup}
+            Find a marked item $\ket{w}$ among $N = 2^n$ unstructured candidates:
+            \begin{itemize}
+                \item Classical: $O(N)$ queries on average
+                \pause
+                \item Quantum (Grover): \textbf{$O(\sqrt{N})$} queries ($10^6 \to \sim 10^3$)
+            \end{itemize}
+        \end{qcblock}
+        \pause
+        \vspace{0.15cm}
+        \begin{qcblock}{Linear-Algebra Geometry: Rotation in $\mathrm{span}\{\ket{w}, \ket{s_\perp}\}$}
+            \begin{itemize}
+                \item \textbf{Oracle} $O_w = I - 2\ketbra{w}{w}$: reflection across $\ket{s_\perp}$
+                \pause
+                \item \textbf{Diffusion} $D = 2\ketbra{s}{s} - I$: reflection across $\ket{s}$
+                \pause
+                \item Two reflections at angle $\theta/2$ $\implies$ \textbf{rotation by $\theta$}
+                \item $\sin(\theta/2) = \frac{1}{\sqrt{N}} \implies$ roughly $\frac{\pi}{4}\sqrt{N}$ steps align with $\ket{w}$
+            \end{itemize}
+        \end{qcblock}
+
+        \column{0.41\textwidth}
+        \begin{center}
+        \begin{tikzpicture}[scale=2.2]
+            \draw[->, thick, gray] (-0.1,0) -- (1.35,0) node[right, black]{\scriptsize $\ket{s_\perp}$};
+            \draw[->, thick, gray] (0,-0.45) -- (0,1.25) node[above, black]{\scriptsize $\ket{w}$};
+            % Initial state |s>
+            \draw[->, very thick, qcAccentBlue] (0,0) -- (0.95,0.28) node[right]{\scriptsize $\ket{s}$};
+            % After Oracle O_w|s>
+            \draw[->, thick, dashed, red!75!black] (0,0) -- (0.95,-0.28) node[right]{\scriptsize $O_w\ket{s}$};
+            % After Diffusion D O_w|s>
+            \draw[->, very thick, qcTeal] (0,0) -- (0.68,0.73) node[above right]{\scriptsize $G\ket{s}$};
+            % Angle arcs
+            \draw[qcAccentBlue] (0.35,0) arc (0:16.4:0.35);
+            \node[qcAccentBlue] at (0.48,0.08) {\tiny $\theta/2$};
+            \draw[qcTeal, thick] (0.50,0.147) arc (16.4:47:0.52);
+            \node[qcTeal] at (0.52,0.38) {\tiny $\theta$};
+        \end{tikzpicture}
+        \end{center}
+        \vspace{-0.1cm}
+        \begin{qctip}{Beware Overshooting}
+            Rotating too many times carries the state past $\ket{w}$, reducing success probability.
+        \end{qctip}
+    \end{columns}
+\end{frame}
+
+% Slide 9: Reality Check & Application Map
+\begin{frame}{Reality Check \& Where Quantum Fits}
+    \begin{qcblock}{Three Major Application Families}
+        \begin{itemize}
+            \item \textbf{Search / Amplitude Amplification}: Grover ($O(\sqrt{N})$ quadratic speedup)
+            \pause
+            \item \textbf{Algebraic Structure / Cryptography}: Shor's algorithm --- period finding in $\mathbb{Z}_N^\times$ (impacts RSA/ECC at fault-tolerant scale)
+            \pause
+            \item \textbf{Optimization \& Physical Simulation}: QAOA (combinatorial heuristics such as Max-Cut/routing) and molecular/material simulation
+        \end{itemize}
+    \end{qcblock}
+    \pause
+    \vspace{0.15cm}
+    \begin{qcalert}{Why Hasn't It Replaced Classical Servers Yet?}
+        \begin{itemize}
+            \item Superposition and entanglement are fragile: environmental \textbf{noise (decoherence)} corrupts phases.
+            \pause
+            \item Today's NISQ devices operate with tens to hundreds of noisy physical qubits; scaling reliably requires \textbf{quantum error correction} to build \textbf{logical qubits}.
+        \end{itemize}
+    \end{qcalert}
+\end{frame}
+
+% Slide 10: Takeaways for Mathematicians & Business Leaders
+\begin{frame}{Takeaways: Next Steps for Mathematicians \& Industry}
+    \begin{columns}[T]
+        \column{0.48\textwidth}
+        \begin{qcblock}{For Mathematics Majors}
+            \begin{itemize}
+                \item No physics background required: \textbf{linear algebra, group/representation theory, optimization, and coding theory} take you straight to the frontier
+                \item Verify everything hands-on via \texttt{NumPy} matrix products and \texttt{Qiskit Aer} simulators
+                \item Active areas: quantum algorithms, QLDPC error-correcting codes, variational theory
+            \end{itemize}
+        \end{qcblock}
+        \column{0.48\textwidth}
+        \begin{qctip}{For Business \& Industry Leaders}
+            \begin{itemize}
+                \item Quantum hardware is a \textbf{specialized co-processor}, not a CPU/GPU replacement
+                \item Near-term focus: test on simulators whether key bottlenecks (search, optimization, simulation) match quantum structure
+                \item Strategic horizon: prepare \textbf{post-quantum cryptography (PQC)} migration and targeted PoCs
+            \end{itemize}
+        \end{qctip}
+    \end{columns}
+\end{frame}
+
+% Slide 11: Summary & Q&A
+\begin{frame}{Summary \& Q\&A}
+    \begin{qcblock}{30-Minute Recap}
+        \begin{itemize}
+            \item \textbf{Superposition}: Complex linear combination in $\mathbb{C}^2$, evolved by unitary matrices $U$
+            \item \textbf{Entanglement}: Non-factorizable states in $(\mathbb{C}^2)^{\otimes n}$ unlocking $2^n$-dimensional correlations
+            \item \textbf{Measurement}: Probabilistic projection returning one bitstring with $\Pr(x)=\normsq{c_x}$
+            \item \textbf{Interference}: Signed/complex amplitude cancellation and amplification before readout (e.g., Grover 2D rotation)
+        \end{itemize}
+    \end{qcblock}
+    \vspace{0.25cm}
+    \begin{center}
+        {\Large \textbf{Questions \& Discussion (Q\&A)}}\\[0.15cm]
+        {\small Topics welcome: shot/sampling cost $\cdot$ $NP$-complete limits $\cdot$ hands-on tools}
+    \end{center}
+\end{frame}
+
+\end{document}

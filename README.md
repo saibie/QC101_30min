@@ -11,10 +11,14 @@
 - **Core Thesis**:
   > A quantum computer does not compute all answers in parallel and read them out for free. It is a **unitary linear-algebraic machine** that uses **superposition**, **entanglement**, and **interference** to cancel wrong probability amplitudes and amplify the right answer before **measurement** collapses the state to a single classical bitstring.
 
-## Drafts
+## Drafts & Slides
 
-- [Korean Draft (`draft_ko.md`)](draft_ko.md)
-- [English Draft (`draft_en.md`)](draft_en.md)
+- Markdown outlines:
+  - [Korean Draft (`draft_ko.md`)](draft_ko.md)
+  - [English Draft (`draft_en.md`)](draft_en.md)
+- LaTeX Beamer slides (`xelatex`):
+  - [Korean Beamer (`latex/qc101_30min_ko.tex`)](latex/qc101_30min_ko.tex) ([PDF](latex/qc101_30min_ko.pdf))
+  - [English Beamer (`latex/qc101_30min_en.tex`)](latex/qc101_30min_en.tex) ([PDF](latex/qc101_30min_en.pdf))
 
 ## Structure at a Glance
 
